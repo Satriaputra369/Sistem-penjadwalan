@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Petugas;
+use App\Models\WhatsAppMessage;
+use App\Services\WhatsAppNotificationService;
+use App\Services\WhatsAppPhoneNumber;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class AdminWhatsAppNotificationController extends Controller
+{
+    public function index(WhatsAppPhoneNumber $phoneNumber): View
+    {
+        return view('whatsapp.index', [
+            'messages' => WhatsAppMessage::query()->latest()->paginate(25),
+            'testPetugas' => Petugas::query()
+                ->whereNotNull('kontak')
+                ->where('kontak', '!=', '')
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'kontak'])
+                ->filter(fn (Petugas $petugas): bool => $phoneNumber->normalize($petugas->kontak) !== null),
+            'reminderReady' => $phoneNumber->normalize(config('services.fonnte.reminder_to')) !== null,
+            'gatewayReady' => filled(config('services.fonnte.token')),
+        ]);
+    }
+
+    public function test(Request $request, WhatsAppNotificationService $notifications): RedirectResponse
+    {
+        $data = $request->validate([
+            'petugas_id' => ['required', 'integer', 'exists:petugas,id'],
+        ]);
+
+        $petugas = Petugas::query()->findOrFail($data['petugas_id']);
+        $message = $notifications->queueTest($petugas);
+        if ($message->status === 'failed') {
+            return back()->with('info', 'Tes gagal dimasukkan: '.$message->error_message);
+        }
+
+        return back()->with('info', 'Pesan tes dimasukkan ke antrean. Periksa statusnya di riwayat pengiriman.');
+    }
+
+    public function retry(
+        WhatsAppMessage $whatsAppMessage,
+        WhatsAppPhoneNumber $phoneNumber,
+        WhatsAppNotificationService $notifications,
+    ): RedirectResponse {
+        $recipientNumber = $whatsAppMessage->recipient_petugas_id
+            ? Petugas::query()->whereKey($whatsAppMessage->recipient_petugas_id)->value('kontak')
+            : $whatsAppMessage->recipient_number;
+        $normalizedNumber = $phoneNumber->normalize($recipientNumber);
+        if ($normalizedNumber === null) {
+            return back()->with('info', 'Nomor penerima tidak valid. Perbarui nomor petugas atau WHATSAPP_REMINDER_TO terlebih dahulu.');
+        }
+
+        $wasQueued = DB::transaction(function () use ($whatsAppMessage, $normalizedNumber): ?WhatsAppMessage {
+            $message = WhatsAppMessage::query()->lockForUpdate()->findOrFail($whatsAppMessage->id);
+            if ($message->status !== 'failed') {
+                return null;
+            }
+
+            $message->forceFill([
+                'recipient_number' => $normalizedNumber,
+                'status' => 'queued',
+                'attempts' => 0,
+                'error_message' => null,
+                'sent_at' => null,
+            ])->save();
+
+            return $message;
+        });
+        if ($wasQueued !== null) {
+            $notifications->dispatchQueuedMessage($wasQueued);
+        }
+
+        return back()->with('info', $wasQueued
+            ? 'Pesan dimasukkan kembali ke antrean.'
+            : 'Hanya pesan yang gagal yang dapat dikirim ulang.');
+    }
+}
