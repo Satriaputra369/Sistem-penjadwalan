@@ -14,6 +14,12 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSee('Jadwal pelatihan, petugas, dan pembayaran dalam satu tempat')
+            ->assertSee('href="https://skillin.id/login"', false)
+            ->assertSee('href="#fitur"', false);
+
+        $this->get(route('login'))->assertOk();
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 }

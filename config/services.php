@@ -3,10 +3,18 @@
 return [
 
     'project_a_sso' => [
-        'base_url' => env('SSO_A_BASE_URL'),
+        'base_url' => env('SSO_A_BASE_URL', 'https://skillin.id'),
         'client_id' => env('SSO_CLIENT_ID'),
         'client_secret' => env('SSO_CLIENT_SECRET'),
-        'redirect_uri' => env('SSO_REDIRECT_URI'),
+        'redirect_uri' => env('SSO_REDIRECT_URI', 'http://schedule.pt-stg.com/sso/callback'),
+    ],
+
+    'skillin' => [
+        'login_url' => rtrim((string) env('SSO_A_BASE_URL', 'https://skillin.id'), '/').'/sso/penjadwalan/start',
+    ],
+
+    'user_webhook' => [
+        'secret' => env('USER_WEBHOOK_SECRET'),
     ],
 
     /*

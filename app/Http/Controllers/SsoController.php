@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -97,27 +98,56 @@ class SsoController extends Controller
             ->with('petugas')
             ->where('sso_external_id', $identity['id'])
             ->first();
+        $localRole = $identity['role'] === 'admin' ? 'admin' : 'petugas';
 
         if (! $user) {
-            return $this->failed($identity['role'] === 'instructor'
-                ? 'Akun instructor belum dipetakan ke data Petugas Project B. Hubungi administrator.'
-                : 'Akun admin Project A belum ditautkan ke akun admin lokal Project B. Hubungi administrator.');
+            $userByEmail = User::query()->where('email', $identity['email'])->first();
+
+            if ($userByEmail) {
+                return $this->failed('Email akun Jeni sudah digunakan di Satria tetapi belum ditautkan. Hubungi admin.');
+            }
+
+            $user = User::query()->forceCreate([
+                'name' => $identity['name'],
+                'email' => $identity['email'],
+                'password' => Hash::make(Str::random(64)),
+                'role' => $localRole,
+                'sso_external_id' => $identity['id'],
+            ]);
+        } elseif ($user->role !== $localRole) {
+            $user->forceFill(['role' => $localRole])->save();
         }
 
-        $expectedLocalRole = $identity['role'] === 'admin' ? 'admin' : 'petugas';
-        if ($user->role !== $expectedLocalRole) {
-            return $this->failed('Role akun lokal tidak cocok dengan role Project A. Hubungi administrator.');
+        if (! in_array($user->role, ['admin', 'petugas'], true)) {
+            return $this->failed('Akun lokal tidak memiliki peran yang valid. Hubungi admin.');
         }
 
-        if ($identity['role'] === 'instructor'
-            && (! $user->petugas || $user->petugas->peranList() === [])) {
-            return $this->failed('Akun instructor belum terhubung ke data Petugas lokal dengan peran yang valid. Hubungi administrator.');
+        if ($localRole === 'petugas') {
+            $petugas = $user->petugas;
+
+            if (! $petugas) {
+                $user->petugas()->create([
+                    'nama' => $identity['name'],
+                    'peran' => 'instruktur',
+                ]);
+            } elseif ($petugas->peranList() === []) {
+                $petugas->forceFill([
+                    'nama' => $identity['name'],
+                    'peran' => 'instruktur',
+                ])->save();
+            }
         }
+
+        $user->load('petugas');
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route($expectedLocalRole === 'admin' ? 'dashboard' : 'petugas.jadwal');
+        if ($user->role === 'admin') {
+            return redirect()->route('dashboard');
+        }
+
+        return redirect()->route($user->petugas?->peranList() ? 'petugas.jadwal' : 'petugas.menunggu-persetujuan');
     }
 
     /**

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\RequireAdminRole;
+use App\Http\Middleware\RequirePetugasProfile;
+use App\Http\Middleware\TolakAkunNonaktif;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,8 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn (Request $request) => route('login'));
+        $middleware->validateCsrfTokens(except: ['webhook/user']);
+        $middleware->web(append: [TolakAkunNonaktif::class]);
         $middleware->alias([
             'admin.access' => RequireAdminRole::class,
+            'petugas.profile' => RequirePetugasProfile::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

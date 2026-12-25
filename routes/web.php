@@ -15,20 +15,10 @@ use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ProgramLocationReverseController;
 use App\Http\Controllers\ProgramLocationSearchController;
 use App\Http\Controllers\SsoController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\UserWebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request) {
-    if ($request->user()?->role === 'petugas') {
-        return redirect()->route('petugas.jadwal');
-    }
-
-    if ($request->user()?->role === 'admin') {
-        return redirect()->route('dashboard');
-    }
-
-    return redirect()->route('login');
-});
+Route::view('/', 'landing')->name('home');
 Route::get('/login', [LoginController::class, 'create'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 Route::redirect('/admin/login', '/login')->name('admin.login');
@@ -38,7 +28,9 @@ Route::redirect('/petugas/login', '/login')->name('petugas.login');
 Route::post('/petugas/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('petugas.login.store');
 Route::get('/sso/start', [SsoController::class, 'start'])->middleware('throttle:10,1')->name('sso.start');
 Route::get('/sso/callback', [SsoController::class, 'callback'])->middleware('throttle:20,1')->name('sso.callback');
-Route::middleware('auth')->group(function () {
+Route::post('/webhook/user', UserWebhookController::class)->middleware('throttle:60,1')->name('webhook.user');
+Route::middleware(['auth', 'petugas.profile'])->group(function () {
+    Route::view('/petugas/menunggu-persetujuan', 'petugas.menunggu-persetujuan')->name('petugas.menunggu-persetujuan');
     Route::get('/jadwal-petugas', [PetugasScheduleController::class, 'index'])->name('petugas.jadwal');
     Route::get('/riwayat-program', [PetugasScheduleController::class, 'history'])->name('petugas.riwayat');
     Route::get('/petugas/profil', [PetugasProfileController::class, 'edit'])->name('petugas.profile.edit');

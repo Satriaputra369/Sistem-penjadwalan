@@ -36,12 +36,6 @@ class LoginController extends Controller
             return back()->withErrors(['email' => 'Email atau password tidak sesuai.'])->onlyInput('email');
         }
 
-        if ($user->role === 'petugas' && ! $user->petugas()->exists()) {
-            Auth::logout();
-
-            return back()->withErrors(['email' => 'Akun ini belum terhubung ke data petugas.'])->onlyInput('email');
-        }
-
         $request->session()->regenerate();
 
         return $this->redirectForRole(Auth::user()->role);
