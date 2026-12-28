@@ -434,6 +434,64 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #C9CDD8;border-radius
 .petugas-detail-stat--unpaid strong{color:#b42318}
 .petugas-detail-programs{grid-column:1/-1;padding-top:17px;border-top:1px solid #e9ebf1}
 .petugas-detail-programs-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.petugas-detail-programs-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.petugas-detail-stat--unpaid small{color:#626a7d;font-size:11px}
+.petugas-directory-filters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(190px,220px) minmax(140px,170px) auto;align-items:center;gap:10px;padding:0 0 14px}
+.petugas-directory-filters input,.petugas-directory-filters select{width:100%;min-width:0;height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d8dce7;border-radius:9px;background:#fff;color:#31384b;font:500 13px Inter,sans-serif}
+.petugas-directory-filters input::placeholder{color:#777d8b}
+.petugas-directory-filters input:focus-visible,.petugas-directory-filters select:focus-visible{outline:3px solid rgb(81 70 217 / 24%);outline-offset:2px}
+.petugas-filter-reset{display:inline-flex;min-height:40px;align-items:center;justify-content:center;padding:0 13px;border:1px solid #d8dce7;border-radius:9px;background:#fff;color:#3730a3;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+.petugas-filter-reset:hover{background:#f5f4fe}
+.petugas-directory-honor{min-width:160px}
+.petugas-directory-honor strong,.petugas-directory-honor small{display:block;margin-top:4px}
+.petugas-directory-honor strong{color:#b42318;font-size:13px;font-variant-numeric:tabular-nums}
+.petugas-directory-honor small{color:#626a7d;font-size:11px}
+.mitra-directory-filters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(190px,240px) auto;align-items:center;gap:10px;padding:0 0 14px}
+.mitra-directory-filters input,.mitra-directory-filters select{width:100%;min-width:0;height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d8dce7;border-radius:9px;background:#fff;color:#31384b;font:500 13px Inter,sans-serif}
+.mitra-directory-filters input::placeholder{color:#777d8b}
+.mitra-directory-filters input:focus-visible,.mitra-directory-filters select:focus-visible{outline:3px solid rgb(81 70 217 / 24%);outline-offset:2px}
+.mitra-filter-reset{display:inline-flex;min-height:40px;align-items:center;justify-content:center;padding:0 13px;border:1px solid #d8dce7;border-radius:9px;background:#fff;color:#3730a3;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+.mitra-filter-reset:hover{background:#f5f4fe}
+.mitra-contract-status{min-width:145px}
+.mitra-contract-status strong,.mitra-contract-status small{display:block;margin-top:4px}
+.mitra-contract-status strong{color:#b42318;font-size:13px;font-variant-numeric:tabular-nums}
+.mitra-contract-status small{color:#626a7d;font-size:11px}
+.mitra-reminder-selection{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 14px;border:1px solid #c7c5ff;border-radius:10px;background:#f8f7ff;color:#312e81}
+.mitra-reminder-selection[hidden]{display:none}
+.mitra-reminder-selection>div{display:flex;align-items:center;gap:8px}
+.mitra-reminder-selection .btn,.mitra-reminder-selection .nv{min-height:36px}
+.mitra-selection-column{box-sizing:border-box;width:48px;min-width:48px;max-width:48px;padding-right:0;padding-left:0;text-align:center!important}
+.mitra-selection-column input{display:block;box-sizing:border-box;width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px;margin:0 auto;padding:0;accent-color:#5146d9;cursor:pointer}
+.mitra-selection-column input:disabled{cursor:not-allowed;opacity:.5}
+table.mitra-directory-table{min-width:820px;table-layout:fixed}
+table.mitra-directory-table th.mitra-selection-column,table.mitra-directory-table td.mitra-selection-column{box-sizing:border-box;width:48px;min-width:48px;max-width:48px;padding-right:0;padding-left:0;text-align:center!important}
+table.mitra-directory-table th:nth-child(3),table.mitra-directory-table td:nth-child(3){width:19%}
+table.mitra-directory-table th:nth-child(4),table.mitra-directory-table td:nth-child(4){width:13%}
+table.mitra-directory-table th:nth-child(5),table.mitra-directory-table td:nth-child(5){width:18%}
+table.mitra-directory-table th:nth-child(6),table.mitra-directory-table td:nth-child(6){width:112px}
+.mitra-program-types{white-space:nowrap}
+.mitra-directory-filters .mitra-filter-reset{justify-self:start}
+.mitra-reminder-results{margin:0 0 14px;padding:14px 16px;border:1px solid #e3e5ec;border-radius:10px;background:#fafbff}
+.mitra-reminder-results h3{margin:0 0 8px;color:#31384b;font-size:14px}
+.mitra-reminder-results ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.mitra-reminder-results li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;color:#31384b;font-size:12px}
+.mitra-reminder-results li>span{text-transform:capitalize}
+.mitra-reminder-results li>small{grid-column:1/-1;color:#626a7d}
+.mitra-reminder-dialog{width:min(760px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);box-sizing:border-box;padding:22px;border:1px solid #e3e5ec;border-radius:16px;background:#fff;color:#25283a;box-shadow:0 24px 70px rgb(20 24 40 / 24%)}
+.mitra-reminder-dialog::backdrop{background:rgb(20 24 40 / 52%);backdrop-filter:blur(2px)}
+.mitra-reminder-dialog__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.mitra-reminder-dialog__heading h2{margin:3px 0 0;font-size:20px}
+.mitra-reminder-dialog__heading .nv{width:36px;min-width:36px;height:36px;font-size:20px}
+.mitra-reminder-dialog>[data-mitra-reminder-dialog-message]{margin:10px 0;color:#626a7d;font-size:13px}
+.mitra-reminder-dialog__results{display:grid;max-height:min(55dvh,520px);gap:10px;overflow:auto;padding:2px}
+.mitra-reminder-preview-item{display:grid;gap:7px;padding:12px;border:1px solid #e3e5ec;border-radius:10px;background:#fafbff}
+.mitra-reminder-preview-item__heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#303447;font-size:13px}
+.mitra-reminder-preview-item__heading>span{color:#5146d9;font-size:11px;font-weight:700;text-align:right}
+.mitra-reminder-preview-item p{margin:0;color:#626a7d;font-size:12px}
+.mitra-reminder-preview-item>small{color:#9b1c1c;font-size:11px}
+.mitra-reminder-preview-item pre{max-height:180px;margin:0;overflow:auto;padding:10px;border-radius:8px;background:#fff;color:#31384b;font:12px/1.5 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.mitra-reminder-dialog__actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px;padding-top:14px;border-top:1px solid #e9ebf1}
+@media(max-width:760px){.mitra-reminder-selection{align-items:stretch;flex-direction:column}.mitra-reminder-selection>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mitra-reminder-dialog{padding:16px}.mitra-reminder-dialog__heading h2{font-size:17px}.mitra-reminder-results li{grid-template-columns:minmax(0,1fr)}}
 .petugas-detail-programs h3{display:flex;align-items:center;gap:9px;margin:0;color:#343b50;font-size:14px}
 .petugas-detail-programs-icon{display:inline-grid;width:25px;height:25px;place-items:center;border-radius:8px;background:#eeedfc;color:#5146d9}
 .petugas-detail-programs-icon .hero-icon{width:16px;height:16px}
@@ -464,6 +522,18 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #C9CDD8;border-radius
 .petugas-detail-empty{margin:0;padding:10px 0}
 .payment-program-pagination{padding:12px 16px}
 .payment-program-pagination svg{display:block;width:16px;height:16px;flex:none}
+.payment-program-pagination nav{display:flex;flex-direction:column;gap:12px}
+.payment-program-pagination nav>div:first-child{display:none}
+.payment-program-pagination nav>div:nth-child(2){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>span{display:inline-flex;align-items:center;vertical-align:middle}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>span[aria-disabled]>span,.payment-program-pagination nav>div:nth-child(2)>div:last-child>span[aria-current]>span,.payment-program-pagination nav>div:nth-child(2)>div:last-child>a{display:inline-flex;min-width:38px;min-height:38px;align-items:center;justify-content:center;box-sizing:border-box;padding:0 11px;border:1px solid #D8DCE7;background:#fff;color:#3730A3;font-size:13px;line-height:1;text-decoration:none}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>span[aria-disabled]>span{color:#858A9A;background:#F8F9FC}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>span[aria-current]>span{background:#ECEBFD;color:#3730A3;font-weight:700}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>a:hover{background:#F5F4FE}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>*:first-child{border-radius:8px 0 0 8px}
+.payment-program-pagination nav>div:nth-child(2)>div:last-child>*:last-child{border-radius:0 8px 8px 0}
+.payment-program-pagination nav>div:nth-child(2)>div:first-child{color:#626879;font-size:13px}
+@media(max-width:600px){.payment-program-pagination{padding:12px}.payment-program-pagination nav>div:nth-child(2){align-items:flex-start;flex-direction:column}}
 .payment-export-actions{display:flex;align-items:center;gap:12px;margin:0 0 14px}
 .payment-export-actions--detail{flex-wrap:wrap;margin-top:-8px}
 .payment-export-actions--detail small{flex-basis:100%}
@@ -1124,7 +1194,9 @@ button:disabled{cursor:wait;opacity:.65}
 #program-calendar.is-month .calendar-month-week .bar:not(.calendar-selection-preview){height:23px;line-height:21px;margin:2px 4px;border:1px solid rgba(255,255,255,.72);border-radius:8px;padding:0 8px;box-shadow:0 1px 3px rgba(31,34,48,.08);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
 #program-calendar.is-month .calendar-month-week .bar:not(.calendar-selection-preview):hover,#program-calendar.is-month .calendar-month-week .bar:not(.calendar-selection-preview):focus-visible{position:relative;z-index:5;transform:translateY(-1px);filter:saturate(1.06);box-shadow:0 5px 12px rgba(31,34,48,.15)}
 @media(max-width:900px){.petugas-detail-card{grid-template-columns:minmax(0,1fr);gap:18px}.petugas-detail-identity{padding:0 0 17px;border-right:0;border-bottom:1px solid #e3e6ee}.petugas-detail-programs{grid-column:1}}
-@media(max-width:520px){.petugas-detail-card{gap:15px;padding:16px}.petugas-detail-identity{gap:12px}.petugas-detail-avatar{width:62px;height:62px;font-size:20px}.petugas-detail-person h2{font-size:18px}.petugas-detail-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 8px}.petugas-detail-stat strong{font-size:16px}.petugas-detail-stat>span:last-child{font-size:12px}.petugas-detail-programs-heading{flex-wrap:wrap;gap:8px}.petugas-detail-programs h3{font-size:13px}.petugas-program-toggle{gap:4px;margin-left:auto;font-size:11px}.petugas-detail-program{align-items:flex-start;flex-direction:column;gap:8px}.petugas-detail-program-honor{justify-content:flex-start}}
+@media(max-width:760px){.petugas-directory-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.petugas-directory-filters input{grid-column:1/-1}.petugas-filter-reset{grid-column:1/-1;width:100%;box-sizing:border-box}}
+@media(max-width:760px){.mitra-directory-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mitra-directory-filters input{grid-column:1/-1}.mitra-filter-reset{grid-column:1/-1}}
+@media(max-width:520px){.petugas-detail-card{gap:15px;padding:16px}.petugas-detail-identity{gap:12px}.petugas-detail-avatar{width:62px;height:62px;font-size:20px}.petugas-detail-person h2{font-size:18px}.petugas-detail-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 8px}.petugas-detail-stat strong{font-size:16px}.petugas-detail-stat>span:last-child{font-size:12px}.petugas-detail-programs-heading{align-items:flex-start;flex-direction:column;gap:10px}.petugas-detail-programs-controls{width:100%;justify-content:space-between}.petugas-detail-programs h3{font-size:13px}.petugas-program-toggle{gap:4px;margin-left:auto;font-size:11px}.petugas-detail-program{align-items:flex-start;flex-direction:column;gap:8px}.petugas-detail-program-honor{justify-content:flex-start}}
 tbody tr.petugas-clickable-row.is-selected td,
 tbody tr.mitra-clickable-row.is-selected td,
 tbody tr.petugas-clickable-row.is-selected:hover td,

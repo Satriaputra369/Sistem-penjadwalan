@@ -80,6 +80,18 @@ class BackendIntegrityTest extends TestCase
         $this->assertSame(1, substr_count($detailResponse->getContent(), 'Program Detail Pembayaran'));
     }
 
+    public function test_admin_payment_page_still_displays_staff_honor_amounts(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $mitra = Mitra::create(['nama' => 'Mitra Honor Admin', 'jenis' => 'Perusahaan']);
+        $program = $this->createProgram($mitra, 'Program Honor Admin');
+        $staff = Petugas::create(['nama' => 'Petugas Admin Test', 'peran' => 'instruktur']);
+        $program->petugas()->attach($staff->id, ['honor' => 500000, 'status_honor' => 'belum']);
+
+        $this->get(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertOk()->assertSee('500.000')->assertSee('Petugas Admin Test');
+    }
+
     public function test_payment_list_search_partner_and_status_filters_return_matching_programs(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 14));

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WhatsAppMessage extends Model
 {
@@ -10,6 +11,8 @@ class WhatsAppMessage extends Model
         'event_key',
         'category',
         'recipient_petugas_id',
+        'recipient_mitra_id',
+        'requested_by_user_id',
         'recipient_name',
         'recipient_number',
         'message',
@@ -26,5 +29,15 @@ class WhatsAppMessage extends Model
             'attempts' => 'integer',
             'sent_at' => 'datetime',
         ];
+    }
+
+    public function recipientMitra(): BelongsTo
+    {
+        return $this->belongsTo(Mitra::class, 'recipient_mitra_id');
+    }
+
+    public function requestedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by_user_id');
     }
 }

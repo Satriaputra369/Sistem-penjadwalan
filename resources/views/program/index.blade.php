@@ -480,12 +480,6 @@
             filterMenu.querySelector('summary').focus();
         }
     });
-    detailActionsMenu?.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-            detailActionsMenu.open = false;
-            detailActionsMenu.querySelector('summary').focus();
-        }
-    });
     document.querySelector('.calendar-month-picker')?.addEventListener('change', (event) => {
         event.currentTarget.form?.requestSubmit();
     });

@@ -76,12 +76,8 @@
     <section class="program-payment-section staff-program-honor" aria-labelledby="staff-honor-title">
         <div class="program-payment-heading">
             <b id="staff-honor-title">Honor Anda</b>
-            <span class="tg {{ $program->pivot->status_honor === 'terbayar' ? 'ok' : 'wt' }}">{{ $program->pivot->status_honor === 'terbayar' ? 'Terbayar' : 'Belum dibayar' }}</span>
+            <span class="tg {{ $program->pivot->status_honor === 'terbayar' ? 'ok' : 'wt' }}">{{ $program->pivot->status_honor === 'terbayar' ? 'Sudah Dibayar' : 'Belum Dibayar' }}</span>
         </div>
-        <div class="program-detail-financial-grid staff-honor-value">
-            <b>Rp {{ number_format((float) $program->pivot->honor, 0, ',', '.') }}</b>
-        </div>
-        <div class="dl"><span>Tanggal dibayar</span><b>{{ $program->pivot->status_honor === 'terbayar' && $program->pivot->honor_tanggal_dibayar ? \Carbon\Carbon::parse($program->pivot->honor_tanggal_dibayar)->locale('id')->translatedFormat('j M Y') : '—' }}</b></div>
     </section>
 
     <section class="program-honor-section staff-program-colleagues" aria-labelledby="staff-colleagues-title">

@@ -60,3 +60,11 @@
 .income-chart-tooltip i.pending{background:#C8C5F5}
 .income-chart-tooltip footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid #E3E5EC;font-size:15px}
 .income-chart-tooltip footer b{font-size:16px}
+.income-partners-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid #EEF0F5}
+.income-partners-pagination>a,.income-partners-pagination>span:not(.income-partners-pagination__count){display:inline-flex;min-height:36px;align-items:center;justify-content:center;padding:0 12px;border:1px solid #D8DCE7;border-radius:8px;background:#fff;color:#3730A3;font-size:13px;font-weight:600;text-decoration:none}
+.income-partners-pagination>a:hover{background:#F5F4FE}
+.income-partners-pagination>span[aria-disabled="true"]{color:#858A9A;background:#F8F9FC}
+.income-partners-pagination__count{color:#626779;font-size:12px}
+@media(max-width:480px){.income-partners-pagination{gap:8px}.income-partners-pagination>a,.income-partners-pagination>span:not(.income-partners-pagination__count){min-height:34px;padding:0 9px;font-size:12px}.income-partners-pagination__count{font-size:11px}}
+.income-reminder-form{margin:0}.income-reminder-send{border-color:#4F46E5;background:#4F46E5;color:#fff}.income-reminder-send:hover{border-color:#4338CA;background:#4338CA}.income-reminder-send .hero-icon{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:8px}
+@media(max-width:700px){.income-reminder-form,.income-reminder-send{width:100%}.income-reminder-send{align-self:stretch}}

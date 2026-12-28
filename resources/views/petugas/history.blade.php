@@ -22,10 +22,10 @@
     <a class="nv" href="{{ route('petugas.jadwal') }}">&larr; Kembali ke jadwal</a>
 </header>
 
-<section class="staff-history-summary" aria-label="Ringkasan honor dan program">
+<section class="staff-history-summary" aria-label="Ringkasan program dan status pembayaran honor">
     <article class="card"><span>Total program</span><strong>{{ $summary['total'] }}</strong></article>
-    <article class="card"><span>Sudah dibayar</span><strong>Rp{{ number_format($summary['paid'], 0, ',', '.') }}</strong></article>
-    <article class="card"><span>Belum dibayar</span><strong>Rp{{ number_format($summary['unpaid'], 0, ',', '.') }}</strong></article>
+    <article class="card"><span>Sudah Dibayar</span><strong>{{ $summary['paid'] }}</strong><small>Penugasan</small></article>
+    <article class="card"><span>Belum Dibayar</span><strong>{{ $summary['unpaid'] }}</strong><small>Penugasan</small></article>
 </section>
 
 <section class="card staff-history-table-panel" aria-label="Daftar riwayat program">
@@ -52,7 +52,7 @@
     <div class="table-wrap staff-history-table-wrap" role="region" aria-label="Riwayat program, geser untuk melihat semua kolom" tabindex="0">
         <table class="staff-history-table">
             <thead>
-                <tr><th scope="col">Program</th><th scope="col">Tanggal</th><th scope="col">Peran</th><th scope="col">Honor</th><th scope="col">Status</th><th scope="col">Aksi</th></tr>
+                <tr><th scope="col">Program</th><th scope="col">Tanggal</th><th scope="col">Peran</th><th scope="col">Status honor</th><th scope="col">Aksi</th></tr>
             </thead>
             <tbody>
                 @forelse ($historyPrograms as $program)
@@ -72,17 +72,13 @@
                         </td>
                         <td>{{ $rentangTanggal }}</td>
                         <td>{{ $program->jenis === 'ujk' ? 'Asesor' : 'Instruktur' }}</td>
-                        <td class="staff-history-amount">Rp{{ number_format((float) $program->pivot->honor, 0, ',', '.') }}</td>
                         <td>
-                            <span class="tg {{ $program->pivot->status_honor === 'terbayar' ? 'ok' : 'wt' }}">{{ $program->pivot->status_honor === 'terbayar' ? 'Terbayar' : 'Belum dibayar' }}</span>
-                            @if ($program->pivot->status_honor === 'terbayar' && $program->pivot->honor_tanggal_dibayar)
-                                <small class="staff-history-paid-date">{{ \Carbon\Carbon::parse($program->pivot->honor_tanggal_dibayar)->locale('id')->translatedFormat('j M') }}</small>
-                            @endif
+                            <span class="tg {{ $program->pivot->status_honor === 'terbayar' ? 'ok' : 'wt' }}">{{ $program->pivot->status_honor === 'terbayar' ? 'Sudah Dibayar' : 'Belum Dibayar' }}</span>
                         </td>
                         <td><a class="staff-history-detail-link" href="{{ route('petugas.program.detail', ['program' => $program->id, 'from' => 'riwayat']) }}">Detail</a></td>
                     </tr>
                 @empty
-                    <tr><td class="staff-history-table-empty" colspan="6">{{ $search !== '' || $period !== '1_tahun' || $jenis !== '' || $statusHonor !== '' ? 'Tidak ada riwayat yang cocok dengan filter.' : 'Belum ada riwayat program yang selesai.' }}</td></tr>
+                    <tr><td class="staff-history-table-empty" colspan="5">{{ $search !== '' || $period !== '1_tahun' || $jenis !== '' || $statusHonor !== '' ? 'Tidak ada riwayat yang cocok dengan filter.' : 'Belum ada riwayat program yang selesai.' }}</td></tr>
                 @endforelse
             </tbody>
         </table>

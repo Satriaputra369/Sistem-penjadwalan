@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\WhatsAppMessage;
-use App\Services\FonnteClient;
+use App\Services\WhatsAppGateway;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -21,7 +21,7 @@ class SendWhatsAppMessage implements ShouldQueueAfterCommit
 
     public function __construct(public int $whatsAppMessageId) {}
 
-    public function handle(FonnteClient $fonnteClient): void
+    public function handle(WhatsAppGateway $whatsAppGateway): void
     {
         $message = WhatsAppMessage::query()->find($this->whatsAppMessageId);
         if (! $message || $message->status !== 'queued') {
@@ -38,7 +38,7 @@ class SendWhatsAppMessage implements ShouldQueueAfterCommit
         }
 
         try {
-            $response = $fonnteClient->send($message->recipient_number, $message->message);
+            $response = $whatsAppGateway->send($message->recipient_number, $message->message);
             $message->forceFill([
                 'status' => 'sent',
                 'provider_message_id' => $response['message_id'],

@@ -42,4 +42,11 @@ class Petugas extends Model
             ->withPivot(['honor', 'status_honor', 'honor_tanggal_dibayar', 'highlight_color'])
             ->withTimestamps();
     }
+
+    public function staffPrograms(): BelongsToMany
+    {
+        return $this->belongsToMany(Program::class, 'program_petugas')
+            ->withPivot(['status_honor', 'highlight_color'])
+            ->withTimestamps();
+    }
 }

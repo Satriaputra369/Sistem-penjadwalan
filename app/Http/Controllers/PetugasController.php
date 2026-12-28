@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Petugas;
+use App\Models\Program;
 use App\Models\User;
 use App\Services\WhatsAppPhoneNumber;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,14 +20,59 @@ class PetugasController extends Controller
 {
     public function index(Request $request): View
     {
-        $petugasList = Petugas::orderBy('nama')->get();
+        $statusHonor = $request->query('status_honor');
+        $statusHonor = is_string($statusHonor) && in_array($statusHonor, ['belum', 'terbayar', 'belum_ada'], true) ? $statusHonor : '';
+        $search = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 100) : '';
+        $peran = is_string($request->query('peran')) && in_array($request->query('peran'), ['instruktur', 'asesor'], true)
+            ? $request->query('peran')
+            : '';
+        $petugasListQuery = Petugas::query()
+            ->withCount([
+                'programs',
+                'programs as unpaid_program_count' => fn (Builder $query): Builder => $query->where('program_petugas.status_honor', 'belum'),
+                'programs as paid_program_count' => fn (Builder $query): Builder => $query->where('program_petugas.status_honor', 'terbayar'),
+            ])
+            ->withSum([
+                'programs as unpaid_honor_total' => fn (Builder $query): Builder => $query->where('program_petugas.status_honor', 'belum'),
+            ], 'program_petugas.honor')
+            ->orderBy('nama');
+        if ($search !== '') {
+            $petugasListQuery->where(fn (Builder $query): Builder => $query
+                ->where('nama', 'like', '%'.$search.'%')
+                ->orWhere('kontak', 'like', '%'.$search.'%'));
+        }
+        if ($peran !== '') {
+            $petugasListQuery->where(fn (Builder $query): Builder => $query
+                ->where('peran', $peran)
+                ->orWhere('peran_kedua', $peran));
+        }
+        if ($statusHonor === 'belum') {
+            $petugasListQuery->whereHas('programs', fn (Builder $query): Builder => $query->where('program_petugas.status_honor', 'belum'));
+        } elseif ($statusHonor === 'terbayar') {
+            $petugasListQuery
+                ->whereHas('programs', fn (Builder $query): Builder => $query->where('program_petugas.status_honor', 'terbayar'))
+                ->whereDoesntHave('programs', fn (Builder $query): Builder => $query->where('program_petugas.status_honor', 'belum'));
+        } elseif ($statusHonor === 'belum_ada') {
+            $petugasListQuery->whereDoesntHave('programs');
+        }
+        $petugasList = $petugasListQuery->get();
         $petugasDetail = $request->integer('detail')
             ? Petugas::with('programs')->find($request->integer('detail'))
             : null;
+        $petugasPrograms = $petugasDetail?->programs ?? collect();
+        if (in_array($statusHonor, ['belum', 'terbayar'], true)) {
+            $petugasPrograms = $petugasPrograms->filter(fn (Program $program): bool => $program->pivot->status_honor === $statusHonor);
+        } elseif ($statusHonor === 'belum_ada') {
+            $petugasPrograms = collect();
+        }
 
         return view('petugas.index', [
             'petugasList' => $petugasList,
             'petugasDetail' => $petugasDetail,
+            'petugasPrograms' => $petugasPrograms->sortBy('tanggal_mulai'),
+            'search' => $search,
+            'peran' => $peran,
+            'statusHonor' => $statusHonor,
             'editing' => $request->integer('edit') ? Petugas::with('user')->find($request->integer('edit')) : null,
         ]);
     }

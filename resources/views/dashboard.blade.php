@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 @push('head')
-<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v=20261216-2">
+<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v=20261226-2">
 <script src="{{ asset('js/dashboard-chart.js') }}?v=20261216-1" defer></script>
 @endpush
 @section('content')
@@ -14,6 +14,10 @@
             @endforeach
         </nav>
         <a class="btn dashboard-add-program" href="{{ route('program.index', ['tambah' => 1]) }}">+ Tambah program</a>
+        <form class="income-reminder-form" method="POST" action="{{ route('admin.whatsapp.reminder.send') }}">
+            @csrf
+            <button class="income-export income-reminder-send" type="submit"><x-heroicon-o-bell-alert class="hero-icon" aria-hidden="true" /> Kirim pengingat honor</button>
+        </form>
         <button class="income-export" type="button" onclick="window.print()"><x-heroicon-o-printer class="hero-icon" aria-hidden="true" /> Cetak / Simpan PDF</button>
     </div>
 </header>
@@ -112,6 +116,13 @@
                 <tr><td><b>{{ $partner['name'] }}</b><div class="mu">{{ $partner['count'] }} termin</div></td><td>Rp {{ number_format($partner['billed'], 0, ',', '.') }}</td><td>Rp {{ number_format($partner['received'], 0, ',', '.') }}</td><td><div class="income-progress"><span style="width:{{ $paymentProgress }}%"></span></div><small>{{ $partner['remaining'] ? 'Sisa Rp '.number_format($partner['remaining'], 0, ',', '.') : 'Lunas' }}</small></td><td><span class="income-status {{ $partner['remaining'] ? 'pending' : 'paid' }}">{{ $partner['remaining'] ? 'Belum lunas' : 'Lunas' }}</span></td></tr>
             @empty<tr><td colspan="5" class="mu">Belum ada termin jatuh tempo pada periode ini.</td></tr>@endforelse
         </tbody></table></div>
+        @if($partnerRows->hasPages())
+            <nav class="income-partners-pagination" aria-label="Navigasi halaman mitra berdasarkan tagihan">
+                @if($partnerRows->onFirstPage())<span aria-disabled="true">Sebelumnya</span>@else<a href="{{ $partnerRows->previousPageUrl() }}">Sebelumnya</a>@endif
+                <span class="income-partners-pagination__count">Halaman {{ $partnerRows->currentPage() }} dari {{ $partnerRows->lastPage() }}</span>
+                @if($partnerRows->hasMorePages())<a href="{{ $partnerRows->nextPageUrl() }}">Berikutnya</a>@else<span aria-disabled="true">Berikutnya</span>@endif
+            </nav>
+        @endif
     </article>
 </section>
 @endsection

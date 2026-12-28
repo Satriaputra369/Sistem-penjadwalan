@@ -2,7 +2,13 @@
 @section('title', 'Mitra Kerja')
 
 @section('content')
-@php $showMitraForm = $editing || request()->boolean('tambah') || $errors->any(); @endphp
+@php
+    $showMitraForm = $editing || request()->boolean('tambah') || $errors->any();
+    $mitraFilters = array_filter([
+        'q' => $search,
+        'status_kontrak' => $contractStatus,
+    ], fn (?string $value): bool => $value !== null && $value !== '');
+@endphp
 <div class="hd"><div><h1>Mitra Kerja</h1><p class="page-description">Kelola mitra, penanggung jawab, dan informasi kerja sama.</p></div>@unless($showMitraForm)<a class="btn" href="{{ route('mitra.index', ['tambah' => 1]) }}">+ Tambah mitra</a>@endunless</div>
 @if ($mitraDetail && ! $showMitraForm)
     @php
@@ -23,7 +29,7 @@
                     <a class="nv" href="https://wa.me/{{ $mitraWhatsappNumber }}" target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp {{ $mitraDetail->nama }}">Chat WhatsApp</a>
                 @endif
             </div>
-            <a class="nv mitra-detail-preview__close" href="{{ route('mitra.index', request()->only('q')) }}" aria-label="Tutup preview">&times;</a>
+            <a class="nv mitra-detail-preview__close" href="{{ route('mitra.index', $mitraFilters) }}" aria-label="Tutup preview">&times;</a>
         </div>
         <div class="mitra-detail-preview__program-heading">
             <h3>Program yang diikuti</h3>
@@ -62,14 +68,45 @@
 @endif
 <div class="row row--with-form">
     <section class="card directory-card" style="flex:1.7;min-width:0">
-        <form method="GET" action="{{ route('mitra.index') }}" class="f" style="max-width:360px"><label for="q">Cari mitra atau PIC</label><input id="q" name="q" value="{{ request('q') }}" placeholder="Nama mitra atau PIC"></form>
-        <div class="table-wrap"><table>
-            <thead><tr><th>Mitra</th><th>PIC</th><th>Program</th><th>Pembayaran</th><th>Aksi</th></tr></thead>
+        <form id="mitra-reminder-form" method="POST" action="{{ route('mitra.reminders.store') }}" data-preview-url="{{ route('mitra.reminders.preview') }}">
+            @csrf
+            <input type="hidden" name="q" value="{{ $search }}">
+            <input type="hidden" name="status_kontrak" value="{{ $contractStatus }}">
+        </form>
+        <div class="mitra-reminder-selection" data-mitra-selection hidden aria-live="polite">
+            <strong><span data-mitra-selection-count>0</span> mitra dipilih</strong>
+            <div>
+                <button type="button" class="btn" data-mitra-reminder-preview>Kirim pengingat</button>
+                <button type="button" class="nv" data-mitra-selection-cancel>Batal</button>
+            </div>
+        </div>
+        @if (session()->has('mitraReminderResults'))
+            <section class="mitra-reminder-results" aria-labelledby="mitra-reminder-results-title" role="status">
+                <h3 id="mitra-reminder-results-title">Hasil pengingat WhatsApp</h3>
+                <ul>
+                    @foreach (session('mitraReminderResults') as $result)
+                        <li><strong>{{ $result['mitra'] }}</strong><span>{{ $result['status'] }}</span>@if ($result['reason'])<small>{{ $result['reason'] }}</small>@endif</li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+        <form method="GET" action="{{ route('mitra.index') }}" class="mitra-directory-filters" role="search" aria-label="Cari dan filter mitra">
+            @if ($mitraDetail && ! $showMitraForm)<input type="hidden" name="detail" value="{{ $mitraDetail->id }}">@endif
+            <input id="mitra-search" type="search" name="q" value="{{ $search }}" maxlength="100" placeholder="Cari mitra atau PIC" aria-label="Cari mitra atau PIC">
+            <select name="status_kontrak" aria-label="Filter status kontrak" onchange="this.form.requestSubmit()">
+                <option value="" @selected($contractStatus === '')>Semua status kontrak</option>
+                <option value="lunas" @selected($contractStatus === 'lunas')>Lunas</option>
+                <option value="belum_lunas" @selected($contractStatus === 'belum_lunas')>Belum lunas</option>
+                <option value="belum_ada" @selected($contractStatus === 'belum_ada')>Belum ada kontrak</option>
+            </select>
+            <a class="mitra-filter-reset" href="{{ route('mitra.index') }}">Reset</a>
+        </form>
+        <div class="table-wrap"><table class="mitra-directory-table">
+            <thead><tr><th class="mitra-selection-column"><input type="checkbox" data-mitra-select-all aria-label="Pilih semua mitra belum lunas yang tampil"></th><th>Mitra</th><th>PIC</th><th>Program</th><th>Status kontrak</th><th>Aksi</th></tr></thead>
             <tbody>
             @forelse($daftarMitra as $mitra)
                 @php
                     $programTypes = $mitra->programs->pluck('jenis')->unique();
-                    $hasPayment = $mitra->programs->contains(fn ($program) => $program->pembayaran);
                     $mitraWhatsappNumber = preg_replace('/\D+/', '', $mitra->whatsapp ?? '');
                     if (str_starts_with($mitraWhatsappNumber, '0')) {
                         $mitraWhatsappNumber = '62'.substr($mitraWhatsappNumber, 1);
@@ -77,20 +114,31 @@
                         $mitraWhatsappNumber = '62'.$mitraWhatsappNumber;
                     }
                 @endphp
-                @php $mitraIsSelected = $mitraDetail?->is($mitra) ?? false; $mitraDetailUrl = route('mitra.index', $mitraIsSelected ? request()->only('q') : array_merge(request()->only('q'), ['detail' => $mitra->id])); @endphp
+                @php $mitraIsSelected = $mitraDetail?->is($mitra) ?? false; $mitraDetailUrl = route('mitra.index', $mitraIsSelected ? $mitraFilters : array_merge($mitraFilters, ['detail' => $mitra->id])); @endphp
                 <tr class="mitra-clickable-row {{ $mitraIsSelected ? 'is-selected' : '' }}" data-mitra-row data-detail-url="{{ $mitraDetailUrl }}" tabindex="0" aria-label="{{ $mitraIsSelected ? 'Tutup detail' : 'Lihat program' }} {{ $mitra->nama }}">
+                    <td class="mitra-selection-column"><input type="checkbox" name="mitra_ids[]" value="{{ $mitra->id }}" form="mitra-reminder-form" data-mitra-select aria-label="Pilih {{ $mitra->nama }}" @disabled($mitra->contract_status !== 'belum_lunas') @if ($mitra->contract_status !== 'belum_lunas') title="{{ $mitra->contract_status === 'lunas' ? 'Kontrak mitra sudah lunas.' : 'Mitra belum memiliki kontrak pembayaran.' }}" @endif></td>
                     <td><a class="mitra-name-link {{ $mitraIsSelected ? 'is-selected' : '' }}" href="{{ $mitraDetailUrl }}" aria-expanded="{{ $mitraIsSelected ? 'true' : 'false' }}">{{ $mitra->nama }}</a><div class="mu">{{ $mitra->jenis }}</div><div class="mu">{{ $mitra->alamat ?: 'Alamat belum diisi' }}</div></td>
                     <td>{{ $mitra->pic ?: '—' }}<div class="mu">WA: {{ $mitra->whatsapp ?: '—' }}</div>
                         @if ($mitraWhatsappNumber !== '')
                             <a class="nv" href="https://wa.me/{{ $mitraWhatsappNumber }}" target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp {{ $mitra->nama }}">Chat</a>
                         @endif
                     </td>
-                    <td>@forelse($programTypes as $jenis)<span class="tg {{ $jenis === 'ujk' ? 'uj' : 'pl' }}">{{ $jenis === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>@empty<span class="mu">Belum ada</span>@endforelse</td>
-                    <td><span class="tg {{ $hasPayment ? 'ok' : 'wt' }}">{{ $hasPayment ? 'Skema tersedia' : 'Belum ada skema' }}</span></td>
+                    <td class="mitra-program-types">@forelse($programTypes as $jenis)<span class="tg {{ $jenis === 'ujk' ? 'uj' : 'pl' }}">{{ $jenis === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>@empty<span class="mu">Belum ada</span>@endforelse</td>
+                    <td class="mitra-contract-status">
+                        @if ($mitra->contract_status === 'lunas')
+                            <span class="tg ok">Lunas</span>
+                        @elseif ($mitra->contract_status === 'belum_lunas')
+                            <span class="tg wt">Belum lunas</span>
+                            <strong>Rp{{ number_format((float) $mitra->contract_unpaid_amount, 0, ',', '.') }}</strong>
+                            <small>Sisa kontrak</small>
+                        @else
+                            <span class="tg wt">Belum ada kontrak</span>
+                        @endif
+                    </td>
                     <td><div class="lg"><a class="nv" href="{{ route('mitra.index', ['edit' => $mitra->id]) }}" title="Edit {{ $mitra->nama }}" aria-label="Edit mitra {{ $mitra->nama }}"><x-heroicon-o-pencil-square class="hero-icon" aria-hidden="true" /></a>
                         <form method="POST" action="{{ route('mitra.destroy', $mitra) }}" data-swal-title="Hapus mitra?" data-swal-confirm="Mitra {{ $mitra->nama }} akan dihapus. Tindakan ini tidak dapat dibatalkan." data-swal-confirm-label="Hapus mitra">@csrf @method('DELETE')<button class="nv danger-action" type="submit" title="Hapus {{ $mitra->nama }}" aria-label="Hapus mitra {{ $mitra->nama }}"><x-heroicon-o-trash class="hero-icon" aria-hidden="true" /></button></form></div></td>
                 </tr>
-            @empty<tr><td colspan="5" class="mu">{{ request('q') ? 'Tidak ditemukan mitra yang cocok dengan pencarian.' : 'Belum ada data mitra. Tambahkan mitra melalui formulir.' }}</td></tr>@endforelse
+            @empty<tr><td colspan="6" class="mu">{{ $search !== '' || $contractStatus !== '' ? 'Tidak ada mitra yang cocok dengan filter.' : 'Belum ada data mitra. Tambahkan mitra melalui formulir.' }}</td></tr>@endforelse
             </tbody>
         </table></div>
     </section>
@@ -113,6 +161,18 @@
     </x-side-panel>
     @endif
 </div>
+<dialog class="mitra-reminder-dialog" data-mitra-reminder-dialog aria-labelledby="mitra-reminder-dialog-title">
+    <div class="mitra-reminder-dialog__heading">
+        <div><span class="mitra-detail-preview__eyebrow">Konfirmasi pengiriman</span><h2 id="mitra-reminder-dialog-title">Pratinjau pengingat tunggakan</h2></div>
+        <button type="button" class="nv" data-mitra-reminder-close aria-label="Tutup dialog">&times;</button>
+    </div>
+    <p class="mu" data-mitra-reminder-dialog-message>Periksa penerima dan isi pesan sebelum dikirim.</p>
+    <div class="mitra-reminder-dialog__results" data-mitra-reminder-results aria-live="polite"></div>
+    <div class="mitra-reminder-dialog__actions">
+        <button type="button" class="nv" data-mitra-reminder-close>Batal</button>
+        <button type="submit" class="btn" form="mitra-reminder-form" data-mitra-reminder-confirm disabled>Kirim pengingat</button>
+    </div>
+</dialog>
 <script>
     document.querySelectorAll('[data-program-detail-url]').forEach(row => {
         row.addEventListener('click', event => {
@@ -129,7 +189,7 @@
 
     document.querySelectorAll('[data-mitra-row]').forEach(row => {
         row.addEventListener('click', event => {
-            if (event.target.closest('a, button, form')) return;
+            if (event.target.closest('a, button, form, input, select, label')) return;
             window.location.assign(row.dataset.detailUrl);
         });
 
@@ -139,5 +199,123 @@
             window.location.assign(row.dataset.detailUrl);
         });
     });
+
+    const mitraReminderForm = document.querySelector('#mitra-reminder-form');
+    const mitraSelectionBar = document.querySelector('[data-mitra-selection]');
+    const mitraSelectionCount = document.querySelector('[data-mitra-selection-count]');
+    const mitraSelectAll = document.querySelector('[data-mitra-select-all]');
+    const mitraSelectBoxes = [...document.querySelectorAll('[data-mitra-select]')];
+    const mitraReminderDialog = document.querySelector('[data-mitra-reminder-dialog]');
+    const mitraReminderResults = document.querySelector('[data-mitra-reminder-results]');
+    const mitraReminderConfirm = document.querySelector('[data-mitra-reminder-confirm]');
+    const selectedMitraBoxes = () => mitraSelectBoxes.filter(checkbox => checkbox.checked && ! checkbox.disabled);
+
+    const updateMitraSelection = () => {
+        const selectedCount = selectedMitraBoxes().length;
+        mitraSelectionCount.textContent = String(selectedCount);
+        mitraSelectionBar.hidden = selectedCount === 0;
+        mitraSelectAll.checked = selectedCount > 0 && selectedCount === mitraSelectBoxes.filter(checkbox => ! checkbox.disabled).length;
+        mitraSelectAll.indeterminate = selectedCount > 0 && ! mitraSelectAll.checked;
+        mitraSelectAll.disabled = mitraSelectBoxes.every(checkbox => checkbox.disabled);
+    };
+
+    const clearMitraSelection = () => {
+        mitraSelectBoxes.forEach(checkbox => {
+            checkbox.checked = false;
+        });
+        updateMitraSelection();
+    };
+
+    const appendMitraReminderResult = (result) => {
+        const card = document.createElement('article');
+        card.className = 'mitra-reminder-preview-item';
+
+        const heading = document.createElement('div');
+        heading.className = 'mitra-reminder-preview-item__heading';
+        const name = document.createElement('strong');
+        name.textContent = result.name;
+        const status = document.createElement('span');
+        status.textContent = result.status === 'ready' ? 'Siap dikirim' : result.status === 'retry' ? 'Percobaan gagal, bisa dicoba lagi' : result.status === 'already_reminded' ? 'Sudah diingatkan hari ini' : 'Dilewati';
+        heading.append(name, status);
+        card.append(heading);
+
+        const contact = document.createElement('p');
+        contact.textContent = `PIC: ${result.pic} · WA: ${result.number} · Sisa tagihan: Rp${new Intl.NumberFormat('id-ID').format(result.amount)}`;
+        card.append(contact);
+
+        if (result.reason) {
+            const reason = document.createElement('small');
+            reason.textContent = result.reason;
+            card.append(reason);
+        }
+
+        if (result.message) {
+            const message = document.createElement('pre');
+            message.textContent = result.message;
+            card.append(message);
+        }
+
+        mitraReminderResults.append(card);
+    };
+
+    mitraSelectBoxes.forEach(checkbox => checkbox.addEventListener('change', updateMitraSelection));
+    mitraSelectAll.addEventListener('change', () => {
+        mitraSelectBoxes.forEach(checkbox => {
+            if (! checkbox.disabled) checkbox.checked = mitraSelectAll.checked;
+        });
+        updateMitraSelection();
+    });
+
+    document.querySelector('[data-mitra-selection-cancel]').addEventListener('click', clearMitraSelection);
+    document.querySelectorAll('.mitra-directory-filters input, .mitra-directory-filters select').forEach(input => {
+        input.addEventListener('input', clearMitraSelection);
+        input.addEventListener('change', clearMitraSelection);
+    });
+
+    document.querySelector('[data-mitra-reminder-preview]').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = 'Menyiapkan pratinjau…';
+        mitraReminderResults.replaceChildren();
+        mitraReminderConfirm.disabled = true;
+        document.querySelector('[data-mitra-reminder-dialog-message]').textContent = 'Server sedang memeriksa ulang status kontrak, nomor WA, dan pengingat hari ini.';
+        mitraReminderDialog.showModal();
+
+        try {
+            const response = await fetch(mitraReminderForm.dataset.previewUrl, {
+                method: 'POST',
+                body: new FormData(mitraReminderForm),
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (! response.ok) throw new Error('Pratinjau gagal dimuat. Muat ulang halaman lalu coba lagi.');
+
+            const payload = await response.json();
+            let sendableCount = 0;
+            payload.results.forEach(result => {
+                appendMitraReminderResult(result);
+                if (result.status === 'ready' || result.status === 'retry') sendableCount++;
+            });
+            document.querySelector('[data-mitra-reminder-dialog-message]').textContent = sendableCount > 0
+                ? `${sendableCount} pengingat siap diproses. Setiap PIC hanya menerima rincian mitranya sendiri.`
+                : 'Tidak ada pengingat yang bisa dikirim dari pilihan ini.';
+            mitraReminderConfirm.disabled = sendableCount === 0;
+        } catch (error) {
+            document.querySelector('[data-mitra-reminder-dialog-message]').textContent = error.message;
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Kirim pengingat';
+        }
+    });
+
+    document.querySelectorAll('[data-mitra-reminder-close]').forEach(button => button.addEventListener('click', () => mitraReminderDialog.close()));
+    mitraReminderDialog.addEventListener('click', event => {
+        if (event.target === mitraReminderDialog) mitraReminderDialog.close();
+    });
+    mitraReminderForm.addEventListener('submit', () => {
+        mitraReminderConfirm.disabled = true;
+        mitraReminderConfirm.textContent = 'Memasukkan ke antrean…';
+    });
+    updateMitraSelection();
 </script>
 @endsection

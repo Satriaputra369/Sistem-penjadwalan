@@ -8,6 +8,7 @@ use App\Models\Petugas;
 use App\Models\Program;
 use App\Models\TerminPembayaran;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -64,6 +65,15 @@ class DashboardController extends Controller
 
                 return ['name' => $mitra?->nama ?? 'Mitra', 'count' => $terms->count(), 'billed' => $total, 'received' => $paid, 'remaining' => max(0, $total - $paid)];
             })->sortByDesc('billed')->values();
+        $partnerRowsPerPage = 10;
+        $partnerRowsCurrentPage = LengthAwarePaginator::resolveCurrentPage();
+        $partnerRows = new LengthAwarePaginator(
+            $partnerRows->forPage($partnerRowsCurrentPage, $partnerRowsPerPage)->values(),
+            $partnerRows->count(),
+            $partnerRowsPerPage,
+            $partnerRowsCurrentPage,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
         $attentionQuery = TerminPembayaran::query()
             ->where('status', 'belum')
             ->whereNotNull('jatuh_tempo')

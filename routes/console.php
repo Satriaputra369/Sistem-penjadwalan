@@ -9,6 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:send-overdue-honor-reminder')
-    ->dailyAt('08:00')
+    ->dailyAt('07:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();

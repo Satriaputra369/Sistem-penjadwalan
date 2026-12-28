@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminWhatsAppNotificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MitraController;
+use App\Http\Controllers\MitraOverdueReminderController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PetugasAuthController;
 use App\Http\Controllers\PetugasController;
@@ -44,10 +45,13 @@ Route::middleware(['auth', 'admin.access'])->group(function () {
     Route::get('/admin/profil', [AdminProfileController::class, 'edit'])->name('admin.profile.edit');
     Route::put('/admin/profil', [AdminProfileController::class, 'update'])->name('admin.profile.update');
     Route::get('/admin/notifikasi-whatsapp', [AdminWhatsAppNotificationController::class, 'index'])->name('admin.whatsapp.index');
+    Route::post('/admin/notifikasi-whatsapp/pengingat-honor', [AdminWhatsAppNotificationController::class, 'sendOverdueHonorReminder'])->name('admin.whatsapp.reminder.send');
     Route::post('/admin/notifikasi-whatsapp/tes', [AdminWhatsAppNotificationController::class, 'test'])->name('admin.whatsapp.test');
     Route::post('/admin/notifikasi-whatsapp/{whatsAppMessage}/kirim-ulang', [AdminWhatsAppNotificationController::class, 'retry'])->name('admin.whatsapp.retry');
 
     Route::get('/mitra', [MitraController::class, 'index'])->name('mitra.index');
+    Route::post('/mitra/pengingat-tunggakan/pratinjau', [MitraOverdueReminderController::class, 'preview'])->name('mitra.reminders.preview');
+    Route::post('/mitra/pengingat-tunggakan', [MitraOverdueReminderController::class, 'store'])->name('mitra.reminders.store');
     Route::post('/mitra', [MitraController::class, 'store'])->name('mitra.store');
     Route::put('/mitra/{mitra}', [MitraController::class, 'update'])->name('mitra.update');
     Route::delete('/mitra/{mitra}', [MitraController::class, 'destroy'])->name('mitra.destroy');

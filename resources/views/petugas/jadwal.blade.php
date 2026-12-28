@@ -41,8 +41,8 @@
 <section class="staff-summary" aria-label="Ringkasan seluruh penugasan">
     <div class="card"><span>Total penugasan</span><strong>{{ $summary['total'] }}</strong><small>Seluruh program Anda</small></div>
     <div class="card"><span>Jadwal mendatang</span><strong>{{ $summary['upcoming'] }}</strong><small>Program yang akan dimulai</small></div>
-    <div class="card"><span>Honor belum dibayar</span><strong>Rp {{ number_format($summary['unpaid'], 0, ',', '.') }}</strong><small>Dari seluruh penugasan</small></div>
-    <div class="card"><span>Honor terbayar</span><strong>Rp {{ number_format($summary['paid'], 0, ',', '.') }}</strong><small>Dari seluruh penugasan</small></div>
+    <div class="card"><span>Belum Dibayar</span><strong>{{ $summary['unpaid'] }}</strong><small>Penugasan</small></div>
+    <div class="card"><span>Sudah Dibayar</span><strong>{{ $summary['paid'] }}</strong><small>Penugasan</small></div>
 </section>
 
 @if ($nextProgram && $view !== 'status')
@@ -202,10 +202,7 @@
                             <span class="mu">{{ $program['mitra'] }}</span>
                             <span>{{ \Carbon\Carbon::parse($program['mulai'])->locale('id')->translatedFormat('j M Y') }} – {{ \Carbon\Carbon::parse($program['selesai'])->locale('id')->translatedFormat('j M Y') }}</span>
                             <span class="mu">{{ $program['jam'] }} · {{ $program['lokasi'] }}</span>
-                            <div class="staff-honor-line">
-                                <b>Rp {{ number_format($program['honor'], 0, ',', '.') }}</b>
-                                <span class="tg {{ $program['status_honor'] === 'terbayar' ? 'ok' : 'wt' }}">{{ $program['status_honor'] === 'terbayar' ? 'Terbayar' : 'Belum dibayar' }}</span>
-                            </div>
+                            <span class="tg {{ $program['status_honor'] === 'terbayar' ? 'ok' : 'wt' }}">{{ $program['status_honor'] === 'terbayar' ? 'Sudah Dibayar' : 'Belum Dibayar' }}</span>
                         </article>
                     @empty
                         <p class="mu staff-empty-column">Tidak ada jadwal.</p>
@@ -246,13 +243,7 @@
                     <h3>{{ $agendaProgram['nama'] }}</h3>
                     <p>{{ $agendaProgram['mitra'] }}</p>
                     <div class="staff-mobile-agenda-meta">{{ $agendaProgram['jam'] }} <span aria-hidden="true">·</span> {{ $agendaProgram['lokasi'] }}</div>
-                    <div class="staff-mobile-honor" aria-label="Informasi honor">
-                        <div class="staff-agenda-honor-value"><span>Honor</span><strong>Rp {{ number_format($agendaProgram['honor'], 0, ',', '.') }}</strong></div>
-                        <span class="tg {{ $agendaProgram['status_honor'] === 'terbayar' ? 'ok' : 'wt' }}">{{ $agendaProgram['status_honor'] === 'terbayar' ? 'Terbayar' : 'Belum dibayar' }}</span>
-                        @if ($agendaProgram['status_honor'] === 'terbayar' && $agendaProgram['honor_tanggal_dibayar'])
-                            <small>Dibayar {{ \Carbon\Carbon::parse($agendaProgram['honor_tanggal_dibayar'])->locale('id')->translatedFormat('j M Y') }}</small>
-                        @endif
-                    </div>
+                    <span class="tg {{ $agendaProgram['status_honor'] === 'terbayar' ? 'ok' : 'wt' }}">{{ $agendaProgram['status_honor'] === 'terbayar' ? 'Sudah Dibayar' : 'Belum Dibayar' }}</span>
                 </a>
             @empty
                 <p class="staff-mobile-agenda-empty">Tidak ada agenda pada tanggal ini.</p>

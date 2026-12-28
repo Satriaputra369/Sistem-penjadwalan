@@ -39,8 +39,8 @@ class PetugasScheduleController extends Controller
             ? $awalPeriode->copy()->addDays(6)
             : $awal->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
 
-        $allPrograms = $user->petugas->programs()
-            ->with(['mitra', 'petugas'])
+        $allPrograms = $user->petugas->staffPrograms()
+            ->with(['mitra', 'staffPetugas'])
             ->orderBy('tanggal_mulai')
             ->get()
             ->map(fn ($program): array => [
@@ -57,10 +57,8 @@ class PetugasScheduleController extends Controller
                     : $program->status,
                 'warna' => $program->pivot->highlight_color,
                 'warna_personal' => $program->pivot->highlight_color,
-                'petugas' => $program->petugas->pluck('nama')->all(),
-                'honor' => (float) $program->pivot->honor,
+                'petugas' => $program->staffPetugas->pluck('nama')->all(),
                 'status_honor' => $program->pivot->status_honor,
-                'honor_tanggal_dibayar' => $program->pivot->honor_tanggal_dibayar,
                 'sertifikat_tanggal' => $program->sertifikat_tanggal?->toDateString(),
             ])
             ->all();
@@ -85,8 +83,8 @@ class PetugasScheduleController extends Controller
             'summary' => [
                 'total' => $assignments->count(),
                 'upcoming' => $assignments->where('mulai', '>', $today)->where('status', '!=', 'selesai')->count(),
-                'paid' => $assignments->where('status_honor', 'terbayar')->sum('honor'),
-                'unpaid' => $assignments->where('status_honor', '!=', 'terbayar')->sum('honor'),
+                'paid' => $assignments->where('status_honor', 'terbayar')->count(),
+                'unpaid' => $assignments->where('status_honor', '!=', 'terbayar')->count(),
             ],
             'nextProgram' => $assignments->first(fn (array $program): bool => $program['selesai'] >= $today && in_array($program['status'], ['direncanakan', 'berjalan'], true)),
             'programs' => $programs,
@@ -116,7 +114,7 @@ class PetugasScheduleController extends Controller
         abort_unless($user?->role === 'petugas' && $user->petugas, 403);
 
         $petugas = $user->petugas;
-        $baseQuery = $petugas->programs()
+        $baseQuery = $petugas->staffPrograms()
             ->where(fn (Builder $query) => $query
                 ->where('status', 'selesai')
                 ->orWhereDate('tanggal_selesai', '<', today()->toDateString()));
@@ -144,9 +142,8 @@ class PetugasScheduleController extends Controller
             $filteredQuery->where('program_petugas.status_honor', $statusHonor);
         }
 
-        $summaryPrograms = (clone $filteredQuery)->get(['programs.id']);
         $historyPrograms = (clone $filteredQuery)
-            ->with('petugas')
+            ->with('staffPetugas')
             ->orderByDesc('tanggal_mulai')
             ->paginate(12)
             ->withQueryString();
@@ -159,9 +156,9 @@ class PetugasScheduleController extends Controller
             'jenis' => $jenis,
             'statusHonor' => $statusHonor,
             'summary' => [
-                'total' => $summaryPrograms->count(),
-                'paid' => $summaryPrograms->where('pivot.status_honor', 'terbayar')->sum(fn (Program $program): float => (float) $program->pivot->honor),
-                'unpaid' => $summaryPrograms->where('pivot.status_honor', '!=', 'terbayar')->sum(fn (Program $program): float => (float) $program->pivot->honor),
+                'total' => (clone $filteredQuery)->count(),
+                'paid' => (clone $filteredQuery)->where('program_petugas.status_honor', 'terbayar')->count(),
+                'unpaid' => (clone $filteredQuery)->where('program_petugas.status_honor', '!=', 'terbayar')->count(),
             ],
         ]);
     }
@@ -172,9 +169,9 @@ class PetugasScheduleController extends Controller
         abort_unless($user?->role === 'petugas' && $user->petugas, 403);
 
         $petugas = $user->petugas;
-        $assignment = $petugas->programs()
+        $assignment = $petugas->staffPrograms()
             ->whereKey($program->getKey())
-            ->with(['mitra', 'petugas'])
+            ->with(['mitra', 'staffPetugas'])
             ->firstOrFail();
         $fromHistory = $request->query('from') === 'riwayat';
 
@@ -189,7 +186,7 @@ class PetugasScheduleController extends Controller
 
         $month = $this->validMonth($request->query('bulan')) ?? $assignment->tanggal_mulai->format('Y-m');
         $selectedDate = $this->validDate($request->query('tanggal')) ?? $assignment->tanggal_mulai->toDateString();
-        $assignedColleagues = $assignment->petugas
+        $assignedColleagues = $assignment->staffPetugas
             ->reject(fn ($assignedPetugas): bool => $assignedPetugas->is($petugas))
             ->map(fn ($assignedPetugas): array => [
                 'nama' => $assignedPetugas->nama,
@@ -219,7 +216,7 @@ class PetugasScheduleController extends Controller
             'highlight_color' => ['present', 'nullable', 'integer', 'between:0,15'],
         ]);
         $petugas = $user->petugas;
-        abort_unless($petugas->programs()->whereKey($program->getKey())->exists(), 404);
+        abort_unless($petugas->staffPrograms()->whereKey($program->getKey())->exists(), 404);
 
         $petugas->programs()->updateExistingPivot($program->id, [
             'highlight_color' => $data['highlight_color'],

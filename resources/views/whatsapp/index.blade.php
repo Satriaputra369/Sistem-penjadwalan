@@ -4,6 +4,7 @@
 @php
     $categoryLabels = [
         'pengingat_honor' => 'Pengingat honor',
+        'mitra_tunggakan' => 'Pengingat tunggakan mitra',
         'jadwal_baru' => 'Jadwal baru',
         'jadwal_diubah' => 'Jadwal diubah',
         'jadwal_dibatalkan' => 'Jadwal dibatalkan',
@@ -14,6 +15,7 @@
         'sending' => ['Sedang dikirim', 'pl'],
         'sent' => ['Terkirim', 'ok'],
         'failed' => ['Gagal', 'er'],
+        'skipped' => ['Dilewati', 'wt'],
     ];
 @endphp
 
@@ -74,15 +76,16 @@
     <div class="table-wrap">
         <table class="whatsapp-log-table">
             <thead>
-                <tr><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Isi pesan</th><th>Percobaan</th><th>Status</th><th>Aksi</th></tr>
+                <tr><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Pengirim</th><th>Isi pesan</th><th>Percobaan</th><th>Status</th><th>Aksi</th></tr>
             </thead>
             <tbody>
                 @forelse ($messages as $message)
                     @php [$statusLabel, $statusClass] = $statusLabels[$message->status] ?? ['Status tidak dikenal', 'wt']; @endphp
                     <tr>
-                        <td>{{ $message->created_at?->locale('id')->translatedFormat('j M Y, H.i') ?? '—' }}</td>
+                        <td>{{ $message->created_at?->locale('id')->translatedFormat('j M Y, H.i') ?? '—' }}@if ($message->sent_at)<small>Terkirim {{ $message->sent_at->locale('id')->translatedFormat('j M Y, H.i') }}</small>@endif</td>
                         <td>{{ $categoryLabels[$message->category] ?? str_replace('_', ' ', ucfirst($message->category)) }}</td>
-                        <td>{{ $message->recipient_name ?: 'Penerima' }}<small>{{ $message->recipient_number }}</small></td>
+                        <td>{{ $message->recipient_name ?: 'Penerima' }}<small>{{ $message->recipient_number }}</small>@if ($message->recipientMitra)<small>Mitra: {{ $message->recipientMitra->nama }}</small>@endif</td>
+                        <td>{{ $message->requestedBy?->name ?? 'Sistem' }}</td>
                         <td class="whatsapp-log-message">{{ $message->message }}@if ($message->error_message)<small class="whatsapp-log-error">{{ $message->error_message }}</small>@endif</td>
                         <td>{{ $message->attempts }}/3</td>
                         <td><span class="tg {{ $statusClass }}">{{ $statusLabel }}</span></td>
@@ -98,7 +101,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="mu">Belum ada pesan WhatsApp yang dikirim.</td></tr>
+                    <tr><td colspan="8" class="mu">Belum ada pesan WhatsApp yang dikirim.</td></tr>
                 @endforelse
             </tbody>
         </table>

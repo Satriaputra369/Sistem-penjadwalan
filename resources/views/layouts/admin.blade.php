@@ -12,7 +12,7 @@
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=20261221-15">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=20261226-8">
     @stack('head')
     <link rel="stylesheet" href="{{ asset('css/interface.css') }}?v=20261214-2">
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v=20261220-8">

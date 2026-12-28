@@ -39,6 +39,13 @@ class Program extends Model
             ->withTimestamps();
     }
 
+    public function staffPetugas(): BelongsToMany
+    {
+        return $this->belongsToMany(Petugas::class, 'program_petugas')
+            ->withPivot(['status_honor'])
+            ->withTimestamps();
+    }
+
     public function pembayaran(): HasOne
     {
         return $this->hasOne(Pembayaran::class);

@@ -24,7 +24,8 @@ class PetugasPortalTest extends TestCase
                     'view' => $view, 'bulan' => '2027-01', 'detail' => $program->id,
                 ]));
                 $response->assertOk()->assertSee($program->nama)->assertSee(ucfirst($role))->assertSee('data-staff-detail', false)
-                    ->assertSee('/jadwal-petugas/'.$program->id.'/detail', false);
+                    ->assertSee('/jadwal-petugas/'.$program->id.'/detail', false)
+                    ->assertSee('Sudah Dibayar')->assertDontSee('500.000');
                 if ($view === 'kalender') {
                     $response->assertSee('staff-selected-day-agenda', false)
                         ->assertSee('data-staff-detail-panel hidden', false)
@@ -33,7 +34,7 @@ class PetugasPortalTest extends TestCase
             }
             $this->get(route('petugas.program.detail', $program))->assertRedirect(route('petugas.jadwal'));
             $this->get(route('petugas.program.detail', $program), ['X-Requested-With' => 'XMLHttpRequest'])
-                ->assertOk()->assertSee('Tanggal dibayar')->assertSee('staff-program-page', false);
+                ->assertOk()->assertSee('Sudah Dibayar')->assertDontSee('500.000')->assertDontSee('Tanggal dibayar')->assertSee('staff-program-page', false);
         }
     }
 
@@ -102,11 +103,25 @@ class PetugasPortalTest extends TestCase
         $this->actingAs($staff->user)->get(route('petugas.jadwal', [
             'view' => 'status', 'q' => 'Mesin', 'jenis' => 'ujk', 'status' => 'direncanakan',
         ]))->assertOk()->assertViewHas('programs', fn (array $programs): bool => array_column($programs, 'id') === [$assessment->id])
-            ->assertViewHas('summary', fn (array $summary): bool => $summary['total'] === 2 && $summary['paid'] === 1000000.0)
+            ->assertViewHas('summary', fn (array $summary): bool => $summary['total'] === 2 && $summary['paid'] === 2)
             ->assertDontSee($other->nama);
         $this->get(route('petugas.program.detail', $other))->assertNotFound();
         $this->get(route('program.index'))->assertForbidden();
         $this->get(route('pembayaran.index'))->assertForbidden();
+    }
+
+    public function test_staff_history_response_contains_status_without_honor_amount(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 20));
+        $staff = $this->createStaff();
+        $program = $this->assignProgram($staff, 'Riwayat Tanpa Nominal');
+        $program->update(['tanggal_selesai' => '2027-01-10', 'status' => 'selesai']);
+
+        $response = $this->actingAs($staff->user)->get(route('petugas.riwayat'));
+
+        $response->assertOk()->assertSee($program->nama)->assertSee('Sudah Dibayar')
+            ->assertDontSee('500.000')->assertDontSee('honor_tanggal_dibayar');
+        $this->assertArrayNotHasKey('honor', $response->viewData('historyPrograms')->first()->pivot->getAttributes());
     }
 
     public function test_week_navigation_includes_overlapping_programs(): void

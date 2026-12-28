@@ -2,14 +2,24 @@
 @section('title', 'Petugas')
 
 @section('content')
-@php $showPetugasForm = $editing || request()->boolean('tambah') || $errors->any(); @endphp
+@php
+    $showPetugasForm = $editing || request()->boolean('tambah') || $errors->any();
+    $activeFilters = array_filter([
+        'q' => $search,
+        'status_honor' => $statusHonor,
+        'peran' => $peran,
+    ], fn (?string $value): bool => $value !== null && $value !== '');
+@endphp
 <div class="hd"><div><h1>Petugas</h1><p class="page-description">Kelola instruktur, asesor, kontak, dan akses akun.</p></div>@unless($showPetugasForm)<a class="btn" href="{{ route('petugas.index', ['tambah' => 1]) }}">+ Tambah petugas</a>@endunless</div>
 @if ($petugasDetail && ! $showPetugasForm)
     @php
         $programCount = $petugasDetail->programs->count();
         $totalHonor = $petugasDetail->programs->sum(fn ($program): float => (float) $program->pivot->honor);
         $paidHonor = $petugasDetail->programs->where('pivot.status_honor', 'terbayar')->sum(fn ($program): float => (float) $program->pivot->honor);
-        $unpaidHonor = $totalHonor - $paidHonor;
+        $unpaidPrograms = $petugasDetail->programs->where('pivot.status_honor', 'belum');
+        $unpaidHonor = $unpaidPrograms->sum(fn ($program): float => (float) $program->pivot->honor);
+        $unpaidProgramCount = $unpaidPrograms->count();
+        $filteredProgramCount = $petugasPrograms->count();
         $initials = collect(preg_split('/\s+/', trim($petugasDetail->nama)))
             ->filter()
             ->take(2)
@@ -32,26 +42,28 @@
             <div class="petugas-detail-stat petugas-detail-stat--program"><span class="petugas-detail-stat-icon"><x-heroicon-o-calendar-days class="hero-icon" aria-hidden="true" /></span><strong>{{ number_format($programCount) }}</strong><span>Total Program</span></div>
             <div class="petugas-detail-stat petugas-detail-stat--total"><span class="petugas-detail-stat-icon"><x-heroicon-o-wallet class="hero-icon" aria-hidden="true" /></span><strong>Rp{{ number_format($totalHonor, 0, ',', '.') }}</strong><span>Total Honor</span></div>
             <div class="petugas-detail-stat petugas-detail-stat--paid"><span class="petugas-detail-stat-icon"><x-heroicon-o-check-circle class="hero-icon" aria-hidden="true" /></span><strong>Rp{{ number_format($paidHonor, 0, ',', '.') }}</strong><span>Sudah Dibayar</span></div>
-            <div class="petugas-detail-stat petugas-detail-stat--unpaid"><span class="petugas-detail-stat-icon"><x-heroicon-o-clock class="hero-icon" aria-hidden="true" /></span><strong>Rp{{ number_format($unpaidHonor, 0, ',', '.') }}</strong><span>Belum Dibayar</span></div>
+            <div class="petugas-detail-stat petugas-detail-stat--unpaid"><span class="petugas-detail-stat-icon"><x-heroicon-o-clock class="hero-icon" aria-hidden="true" /></span><strong>Rp{{ number_format($unpaidHonor, 0, ',', '.') }}</strong><span>Belum Dibayar</span><small>{{ number_format($unpaidProgramCount) }} program</small></div>
         </div>
         <div class="petugas-detail-programs">
             <div class="petugas-detail-programs-heading">
                 <h3><span class="petugas-detail-programs-icon"><x-heroicon-o-list-bullet class="hero-icon" aria-hidden="true" /></span>Program yang Diikuti</h3>
-                @if ($programCount > 3)
-                    <button type="button" class="petugas-program-toggle" data-program-toggle aria-expanded="false" aria-controls="petugas-program-rows">
-                        <span data-program-toggle-label>Lihat Semua Program</span>
-                        <x-heroicon-o-chevron-down class="hero-icon petugas-program-chevron petugas-program-chevron--down" aria-hidden="true" />
-                        <x-heroicon-o-chevron-up class="hero-icon petugas-program-chevron petugas-program-chevron--up" aria-hidden="true" />
-                    </button>
-                @endif
+                <div class="petugas-detail-programs-controls">
+                    @if ($filteredProgramCount > 3)
+                        <button type="button" class="petugas-program-toggle" data-program-toggle aria-expanded="false" aria-controls="petugas-program-rows">
+                            <span data-program-toggle-label>Lihat Semua Program</span>
+                            <x-heroicon-o-chevron-down class="hero-icon petugas-program-chevron petugas-program-chevron--down" aria-hidden="true" />
+                            <x-heroicon-o-chevron-up class="hero-icon petugas-program-chevron petugas-program-chevron--up" aria-hidden="true" />
+                        </button>
+                    @endif
+                </div>
             </div>
-            @if ($programCount > 0)
+            @if ($filteredProgramCount > 0)
                 <div class="table-wrap petugas-program-table-wrap" role="region" aria-label="Daftar program {{ $petugasDetail->nama }}" tabindex="0">
                     <table class="petugas-program-table">
                         <colgroup><col class="petugas-program-col--name"><col class="petugas-program-col--date"><col class="petugas-program-col--honor"><col class="petugas-program-col--status"></colgroup>
                         <thead><tr><th>Program</th><th>Tanggal</th><th>Honor</th><th>Status</th></tr></thead>
                         <tbody id="petugas-program-rows">
-                            @foreach ($petugasDetail->programs->sortBy('tanggal_mulai') as $program)
+                            @foreach ($petugasPrograms as $program)
                                 <tr
                                     @if ($loop->iteration > 3) data-extra-program hidden @endif
                                     data-payment-row data-payment-url="{{ route('pembayaran.index', ['program_id' => $program->id]) }}" tabindex="0" aria-label="Buka pembayaran untuk {{ $program->nama }}"
@@ -68,19 +80,46 @@
                     </table>
                 </div>
             @else
-                <p class="mu petugas-detail-empty">Belum ada program yang diikuti.</p>
+                <p class="mu petugas-detail-empty">{{ $statusHonor === '' ? 'Belum ada program yang diikuti.' : 'Tidak ada program dengan status honor tersebut.' }}</p>
             @endif
         </div>
     </section>
 @endif
 <div class="row row--with-form">
     <section class="card directory-card" style="flex:1.5;min-width:0">
+        <form class="petugas-directory-filters" method="GET" action="{{ route('petugas.index') }}" role="search" aria-label="Cari dan filter petugas">
+            @if ($petugasDetail && ! $showPetugasForm)<input type="hidden" name="detail" value="{{ $petugasDetail->id }}">@endif
+            <input type="search" name="q" value="{{ $search }}" maxlength="100" placeholder="Cari nama atau no. HP" aria-label="Cari nama atau nomor HP">
+            <select id="petugas-directory-status-filter" name="status_honor" aria-label="Filter status honor" onchange="this.form.requestSubmit()">
+                <option value="" @selected($statusHonor === '')>Semua status honor</option>
+                <option value="belum" @selected($statusHonor === 'belum')>Belum dibayar</option>
+                <option value="terbayar" @selected($statusHonor === 'terbayar')>Sudah dibayar</option>
+                <option value="belum_ada" @selected($statusHonor === 'belum_ada')>Belum ada honor</option>
+            </select>
+            <select name="peran" aria-label="Filter peran" onchange="this.form.requestSubmit()">
+                <option value="" @selected($peran === '')>Semua peran</option>
+                <option value="instruktur" @selected($peran === 'instruktur')>Instruktur</option>
+                <option value="asesor" @selected($peran === 'asesor')>Asesor</option>
+            </select>
+            <a class="petugas-filter-reset" href="{{ route('petugas.index') }}">Reset</a>
+        </form>
         <div class="table-wrap" role="region" aria-label="Daftar petugas" tabindex="0"><table>
-            <thead><tr><th>Nama</th><th>Peran</th><th>No. HP</th><th>Akun</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Nama</th><th>Peran</th><th>No. HP</th><th>Akun</th><th>Status honor</th><th>Aksi</th></tr></thead>
             <tbody>
             @forelse ($petugasList as $petugas)
-                <tr class="petugas-clickable-row {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" data-petugas-row data-detail-url="{{ route('petugas.index', $petugasDetail?->is($petugas) ? [] : ['detail' => $petugas->id]) }}" tabindex="0" aria-label="Buka detail {{ $petugas->nama }}">
-                    <td><a class="petugas-name-link {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" href="{{ route('petugas.index', $petugasDetail?->is($petugas) ? [] : ['detail' => $petugas->id]) }}" aria-expanded="{{ $petugasDetail?->is($petugas) ? 'true' : 'false' }}" aria-controls="petugas-detail-card">{{ $petugas->nama }}</a></td><td><div class="petugas-role-badges">@foreach($petugas->peranList() as $peran)<span class="petugas-role-badge petugas-role-badge--{{ $peran }}">{{ ucfirst($peran) }}</span>@endforeach</div></td><td>{{ $petugas->formattedKontak() ?: '—' }}</td><td>{{ $petugas->user_id ? 'Aktif' : 'Belum dibuat' }}</td>
+                <tr class="petugas-clickable-row {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" data-petugas-row data-detail-url="{{ route('petugas.index', $petugasDetail?->is($petugas) ? $activeFilters : array_merge($activeFilters, ['detail' => $petugas->id])) }}" tabindex="0" aria-label="Buka detail {{ $petugas->nama }}">
+                    <td><a class="petugas-name-link {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" href="{{ route('petugas.index', $petugasDetail?->is($petugas) ? $activeFilters : array_merge($activeFilters, ['detail' => $petugas->id])) }}" aria-expanded="{{ $petugasDetail?->is($petugas) ? 'true' : 'false' }}" aria-controls="petugas-detail-card">{{ $petugas->nama }}</a></td><td><div class="petugas-role-badges">@foreach($petugas->peranList() as $peran)<span class="petugas-role-badge petugas-role-badge--{{ $peran }}">{{ ucfirst($peran) }}</span>@endforeach</div></td><td>{{ $petugas->formattedKontak() ?: '—' }}</td><td>{{ $petugas->user_id ? 'Aktif' : 'Belum dibuat' }}</td>
+                    <td class="petugas-directory-honor">
+                        @if ($petugas->unpaid_program_count > 0)
+                            <span class="tg wt">Belum dibayar</span>
+                            <strong>Rp{{ number_format((float) $petugas->unpaid_honor_total, 0, ',', '.') }}</strong>
+                            <small>{{ number_format($petugas->unpaid_program_count) }} program</small>
+                        @elseif ($petugas->paid_program_count > 0)
+                            <span class="tg ok">Sudah dibayar</span>
+                        @else
+                            <span class="mu">Belum ada honor</span>
+                        @endif
+                    </td>
                     <td><div class="lg"><a class="nv" href="{{ route('petugas.index', ['edit' => $petugas->id]) }}" title="Edit {{ $petugas->nama }}" aria-label="Edit petugas {{ $petugas->nama }}"><x-heroicon-o-pencil-square class="hero-icon" aria-hidden="true" /></a>
                         <form method="POST" action="{{ route('petugas.destroy', $petugas) }}" data-swal-title="Hapus petugas?" data-swal-confirm="Petugas {{ $petugas->nama }} akan dihapus. Tindakan ini tidak dapat dibatalkan." data-swal-confirm-label="Hapus petugas">
     @csrf 
@@ -91,7 +130,7 @@
 </form></div></td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="mu">Belum ada data petugas.</td></tr>
+                <tr><td colspan="6" class="mu">{{ $statusHonor === '' ? 'Belum ada data petugas.' : 'Tidak ada petugas dengan status honor tersebut.' }}</td></tr>
             @endforelse
             </tbody>
         </table></div>

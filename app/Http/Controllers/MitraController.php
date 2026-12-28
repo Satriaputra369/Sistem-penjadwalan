@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mitra;
+use App\Services\MitraContractSummaryService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,18 +11,35 @@ use Illuminate\View\View;
 
 class MitraController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, MitraContractSummaryService $contractSummary): View
     {
         $query = Mitra::with('programs.pembayaran.termin')->latest();
-        if ($search = $request->query('q')) {
+        $search = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 100) : '';
+        $contractStatus = $request->query('status_kontrak');
+        $contractStatus = is_string($contractStatus) && in_array($contractStatus, ['lunas', 'belum_lunas', 'belum_ada'], true)
+            ? $contractStatus
+            : '';
+        if ($search !== '') {
             $query->where(fn ($builder) => $builder->where('nama', 'like', '%'.$search.'%')->orWhere('pic', 'like', '%'.$search.'%'));
+        }
+        $daftarMitra = $query->get()->map(function (Mitra $mitra) use ($contractSummary): Mitra {
+            $summary = $contractSummary->summarize($mitra);
+            $mitra->setAttribute('contract_status', $summary['status']);
+            $mitra->setAttribute('contract_unpaid_amount', $summary['unpaid_amount']);
+
+            return $mitra;
+        });
+        if ($contractStatus !== '') {
+            $daftarMitra = $daftarMitra->where('contract_status', $contractStatus);
         }
 
         return view('mitra.index', [
-            'daftarMitra' => $query->get(),
+            'daftarMitra' => $daftarMitra,
             'mitraDetail' => $request->integer('detail')
                 ? Mitra::with('programs')->find($request->integer('detail'))
                 : null,
+            'search' => $search,
+            'contractStatus' => $contractStatus,
             'editing' => $request->integer('edit') ? Mitra::find($request->integer('edit')) : null,
         ]);
     }

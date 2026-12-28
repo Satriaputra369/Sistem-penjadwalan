@@ -5,7 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
-class FonnteClient
+class FonnteClient implements WhatsAppGateway
 {
     /**
      * @return array{message_id: string|null}
