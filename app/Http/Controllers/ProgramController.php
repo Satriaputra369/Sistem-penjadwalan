@@ -12,6 +12,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -210,7 +212,8 @@ class ProgramController extends Controller
         $program->loadMissing('mitra');
         $previousProgram = clone $program;
         $previousPetugas = $program->petugas()->get();
-        DB::transaction(function () use ($data, $program) {
+        $honorProofsToDelete = [];
+        DB::transaction(function () use ($data, $program, &$honorProofsToDelete): void {
             $ids = array_values(array_unique(array_map('intval', array_filter($data['petugas_ids'] ?? []))));
             sort($ids);
             $currentIds = $program->petugas()->pluck('petugas.id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
@@ -231,6 +234,15 @@ class ProgramController extends Controller
                         'petugas_ids' => 'Petugas yang masih memiliki catatan honor tidak dapat dilepas. Kosongkan honor yang belum dibayar atau pertahankan penugasan agar riwayat keuangan tetap tersimpan.',
                     ]);
                 }
+
+                $honorProofsToDelete = $removedAssignments
+                    ->filter(fn ($assignment): bool => filled($assignment->honor_bukti_transfer_path))
+                    ->map(fn ($assignment): array => [
+                        'petugas_id' => (int) $assignment->petugas_id,
+                        'path' => $assignment->honor_bukti_transfer_path,
+                    ])
+                    ->values()
+                    ->all();
             }
 
             $honor = $data['honor'] ?? [];
@@ -281,6 +293,10 @@ class ProgramController extends Controller
             }
         });
 
+        foreach ($honorProofsToDelete as $proof) {
+            $this->deleteHonorProof($proof['path'], $program->id, $proof['petugas_id']);
+        }
+
         $program->refresh()->load(['mitra', 'petugas']);
         $whatsAppNotifications->notifyProgramUpdated($program, $previousProgram, $previousPetugas);
 
@@ -326,8 +342,9 @@ class ProgramController extends Controller
     {
         $program->load(['mitra', 'petugas']);
         $blockReason = null;
+        $honorProofsToDelete = [];
         try {
-            $blockReason = DB::transaction(function () use ($program): ?string {
+            $blockReason = DB::transaction(function () use ($program, &$honorProofsToDelete): ?string {
                 $lockedProgram = Program::query()->whereKey($program->id)->lockForUpdate()->firstOrFail();
                 $pembayaran = $lockedProgram->pembayaran()->lockForUpdate()->first();
 
@@ -348,6 +365,16 @@ class ProgramController extends Controller
                     return 'paid_honor';
                 }
 
+                $honorProofsToDelete = DB::table('program_petugas')
+                    ->where('program_id', $lockedProgram->id)
+                    ->whereNotNull('honor_bukti_transfer_path')
+                    ->get(['petugas_id', 'honor_bukti_transfer_path'])
+                    ->map(fn ($assignment): array => [
+                        'petugas_id' => (int) $assignment->petugas_id,
+                        'path' => $assignment->honor_bukti_transfer_path,
+                    ])
+                    ->all();
+
                 $pembayaran?->delete();
                 $lockedProgram->petugas()->detach();
                 $lockedProgram->deleteOrFail();
@@ -366,9 +393,33 @@ class ProgramController extends Controller
             return back()->with('info', 'Program belum dapat dihapus karena memiliki honor yang sudah dibayar.');
         }
 
+        foreach ($honorProofsToDelete as $proof) {
+            $this->deleteHonorProof($proof['path'], $program->id, $proof['petugas_id']);
+        }
+
         $whatsAppNotifications->notifyProgramDeleted($program);
 
         return redirect()->route('program.index')->with('info', 'Program berhasil dihapus.');
+    }
+
+    private function deleteHonorProof(string $path, int $programId, int $petugasId): void
+    {
+        $expectedDirectory = 'payment-proofs/honor/'.$programId.'/'.$petugasId.'/';
+        if (! str_starts_with($path, $expectedDirectory)) {
+            Log::warning('Stored honor proof has an unexpected path.', [
+                'program_id' => $programId,
+                'petugas_id' => $petugasId,
+            ]);
+
+            return;
+        }
+
+        if (! Storage::disk('local')->delete($path)) {
+            Log::warning('Stored honor proof could not be deleted.', [
+                'program_id' => $programId,
+                'petugas_id' => $petugasId,
+            ]);
+        }
     }
 
     private function validated(Request $request, bool $includeBiaya = false): array

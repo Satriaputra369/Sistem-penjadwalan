@@ -60,15 +60,15 @@
             @if ($filteredProgramCount > 0)
                 <div class="table-wrap petugas-program-table-wrap" role="region" aria-label="Daftar program {{ $petugasDetail->nama }}" tabindex="0">
                     <table class="petugas-program-table">
-                        <colgroup><col class="petugas-program-col--name"><col class="petugas-program-col--date"><col class="petugas-program-col--honor"><col class="petugas-program-col--status"></colgroup>
-                        <thead><tr><th>Program</th><th>Tanggal</th><th>Honor</th><th>Status</th></tr></thead>
+                        <colgroup><col class="petugas-program-col--number"><col class="petugas-program-col--name"><col class="petugas-program-col--date"><col class="petugas-program-col--honor"><col class="petugas-program-col--status"></colgroup>
+                        <thead><tr><th class="row-number-column">No.</th><th>Program</th><th>Tanggal</th><th>Honor</th><th>Status</th></tr></thead>
                         <tbody id="petugas-program-rows">
                             @foreach ($petugasPrograms as $program)
                                 <tr
                                     @if ($loop->iteration > 3) data-extra-program hidden @endif
                                     data-payment-row data-payment-url="{{ route('pembayaran.index', ['program_id' => $program->id]) }}" tabindex="0" aria-label="Buka pembayaran untuk {{ $program->nama }}"
                                 >
-                                    <td><strong>{{ $program->nama }}</strong></td>
+                                    <td class="row-number-column">{{ $loop->iteration }}</td><td><strong>{{ $program->nama }}</strong></td>
                                     <td>{{ $program->tanggal_mulai?->locale('id')->translatedFormat('j M Y') }}@if ($program->tanggal_selesai && $program->tanggal_selesai->toDateString() !== $program->tanggal_mulai?->toDateString()) – {{ $program->tanggal_selesai->locale('id')->translatedFormat('j M Y') }}@endif</td>
                                     <td>Rp{{ number_format((float) $program->pivot->honor, 0, ',', '.') }}</td>
                                     <td>
@@ -104,11 +104,11 @@
             <a class="petugas-filter-reset" href="{{ route('petugas.index') }}">Reset</a>
         </form>
         <div class="table-wrap" role="region" aria-label="Daftar petugas" tabindex="0"><table>
-            <thead><tr><th>Nama</th><th>Peran</th><th>No. HP</th><th>Akun</th><th>Status honor</th><th>Aksi</th></tr></thead>
+            <thead><tr><th class="row-number-column">No.</th><th>Nama</th><th>Peran</th><th>No. HP</th><th>Akun</th><th>Status honor</th><th>Aksi</th></tr></thead>
             <tbody>
             @forelse ($petugasList as $petugas)
                 <tr class="petugas-clickable-row {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" data-petugas-row data-detail-url="{{ route('petugas.index', $petugasDetail?->is($petugas) ? $activeFilters : array_merge($activeFilters, ['detail' => $petugas->id])) }}" tabindex="0" aria-label="Buka detail {{ $petugas->nama }}">
-                    <td><a class="petugas-name-link {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" href="{{ route('petugas.index', $petugasDetail?->is($petugas) ? $activeFilters : array_merge($activeFilters, ['detail' => $petugas->id])) }}" aria-expanded="{{ $petugasDetail?->is($petugas) ? 'true' : 'false' }}" aria-controls="petugas-detail-card">{{ $petugas->nama }}</a></td><td><div class="petugas-role-badges">@foreach($petugas->peranList() as $peran)<span class="petugas-role-badge petugas-role-badge--{{ $peran }}">{{ ucfirst($peran) }}</span>@endforeach</div></td><td>{{ $petugas->formattedKontak() ?: '—' }}</td><td>{{ $petugas->user_id ? 'Aktif' : 'Belum dibuat' }}</td>
+                    <td class="row-number-column">{{ $loop->iteration }}</td><td><a class="petugas-name-link {{ $petugasDetail?->is($petugas) ? 'is-selected' : '' }}" href="{{ route('petugas.index', $petugasDetail?->is($petugas) ? $activeFilters : array_merge($activeFilters, ['detail' => $petugas->id])) }}" aria-expanded="{{ $petugasDetail?->is($petugas) ? 'true' : 'false' }}" aria-controls="petugas-detail-card">{{ $petugas->nama }}</a></td><td><div class="petugas-role-badges">@foreach($petugas->peranList() as $peran)<span class="petugas-role-badge petugas-role-badge--{{ $peran }}">{{ ucfirst($peran) }}</span>@endforeach</div></td><td>{{ $petugas->formattedKontak() ?: '—' }}</td><td>{{ $petugas->user_id ? 'Aktif' : 'Belum dibuat' }}</td>
                     <td class="petugas-directory-honor">
                         @if ($petugas->unpaid_program_count > 0)
                             <span class="tg wt">Belum dibayar</span>
@@ -130,7 +130,7 @@
 </form></div></td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="mu">{{ $statusHonor === '' ? 'Belum ada data petugas.' : 'Tidak ada petugas dengan status honor tersebut.' }}</td></tr>
+                <tr><td colspan="7" class="mu">{{ $statusHonor === '' ? 'Belum ada data petugas.' : 'Tidak ada petugas dengan status honor tersebut.' }}</td></tr>
             @endforelse
             </tbody>
         </table></div>

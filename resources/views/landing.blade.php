@@ -58,14 +58,14 @@
                 </div>
 
                 <div class="preview-stage">
-                <div class="calendar-preview" role="img" aria-label="Contoh kalender program yang menampilkan jadwal pelatihan, UJK, dan sertifikat">
+                <div class="calendar-preview" role="img" aria-label="Contoh kalender program yang menampilkan jadwal pelatihan, Sertifikasi, dan sertifikat">
                     <div class="calendar-topline">
                         <h2>Program &amp; Jadwal</h2>
                         <div class="calendar-tabs" aria-hidden="true"><span class="is-active">Kalender</span><span>Status</span><span>Board</span></div>
                     </div>
                     <div class="calendar-legend" aria-hidden="true">
                         <span class="legend-item legend-training">Pelatihan</span>
-                        <span class="legend-item legend-ujk">UJK</span>
+                        <span class="legend-item legend-ujk">Sertifikasi</span>
                         <span class="legend-item legend-certificate">Sertifikat</span>
                     </div>
                     <div class="calendar-weekdays" aria-hidden="true">
@@ -75,7 +75,7 @@
                         <span>7</span><span>8</span><span>9</span><span class="today"><span>10</span></span><span>11</span><span>12</span><span>13</span>
                     </div>
                     <div class="calendar-events" aria-hidden="true">
-                        <span class="calendar-event event-ujk"><span class="event-full">UJK Kompetensi Digital · Mitra A</span><span class="event-short">UJK Digital</span></span>
+                        <span class="calendar-event event-ujk"><span class="event-full">Sertifikasi Kompetensi Digital · Mitra A</span><span class="event-short">Sertifikasi Digital</span></span>
                         <span class="calendar-event event-training"><span class="event-full">Pelatihan Layanan Prima · Mitra B</span><span class="event-short">Pelatihan Prima</span></span>
                         <span class="calendar-event event-ai"><span class="event-full">Pelatihan AI · Mitra C</span><span class="event-short">Pelatihan AI</span></span>
                     </div>
@@ -85,7 +85,7 @@
                     <div class="calendar-events calendar-events-second" aria-hidden="true">
                         <span class="calendar-event event-certificate">Sertifikat</span>
                         <span class="calendar-event event-training">Pelatihan Web · Mitra A</span>
-                        <span class="calendar-event event-ujk">UJK Keselamatan · Mitra D</span>
+                        <span class="calendar-event event-ujk">Sertifikasi Keselamatan · Mitra D</span>
                     </div>
                 </div>
                 <div class="hero-toast hero-toast-certificate" aria-hidden="true"><span class="toast-icon toast-icon-green"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 5 5L20 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sertifikat keluar - 14 Des</div>

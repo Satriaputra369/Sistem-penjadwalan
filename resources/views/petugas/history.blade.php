@@ -40,7 +40,7 @@
         <select name="jenis" aria-label="Filter jenis program" onchange="this.form.requestSubmit()">
             <option value="" @selected($jenis === '')>Semua jenis</option>
             <option value="pelatihan" @selected($jenis === 'pelatihan')>Pelatihan</option>
-            <option value="ujk" @selected($jenis === 'ujk')>UJK</option>
+            <option value="ujk" @selected($jenis === 'ujk')>Sertifikasi</option>
         </select>
         <select name="status" aria-label="Filter status honor" onchange="this.form.requestSubmit()">
             <option value="" @selected($statusHonor === '')>Semua status</option>
@@ -52,7 +52,7 @@
     <div class="table-wrap staff-history-table-wrap" role="region" aria-label="Riwayat program, geser untuk melihat semua kolom" tabindex="0">
         <table class="staff-history-table">
             <thead>
-                <tr><th scope="col">Program</th><th scope="col">Tanggal</th><th scope="col">Peran</th><th scope="col">Status honor</th><th scope="col">Aksi</th></tr>
+                <tr><th class="row-number-column" scope="col">No.</th><th scope="col">Program</th><th scope="col">Tanggal</th><th scope="col">Peran</th><th scope="col">Status honor</th><th scope="col">Aksi</th></tr>
             </thead>
             <tbody>
                 @forelse ($historyPrograms as $program)
@@ -65,10 +65,10 @@
                                 ? $tanggalMulai->format('j').'–'.$tanggalSelesai->translatedFormat('j M Y')
                                 : $tanggalMulai->translatedFormat('j M Y').' – '.$tanggalSelesai->translatedFormat('j M Y'));
                     @endphp
-                    <tr>
+                    <tr><td class="row-number-column">{{ $historyPrograms->firstItem() + $loop->index }}</td>
                         <td class="staff-history-program-cell">
                             <strong>{{ $program->nama }}</strong>
-                            <span>{{ $program->jenis === 'ujk' ? 'UJK' : 'Pelatihan' }} · {{ $program->mitra?->nama ?? 'Mitra tidak tersedia' }}</span>
+                            <span>{{ $program->jenis === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }} · {{ $program->mitra?->nama ?? 'Mitra tidak tersedia' }}</span>
                         </td>
                         <td>{{ $rentangTanggal }}</td>
                         <td>{{ $program->jenis === 'ujk' ? 'Asesor' : 'Instruktur' }}</td>
@@ -78,7 +78,7 @@
                         <td><a class="staff-history-detail-link" href="{{ route('petugas.program.detail', ['program' => $program->id, 'from' => 'riwayat']) }}">Detail</a></td>
                     </tr>
                 @empty
-                    <tr><td class="staff-history-table-empty" colspan="5">{{ $search !== '' || $period !== '1_tahun' || $jenis !== '' || $statusHonor !== '' ? 'Tidak ada riwayat yang cocok dengan filter.' : 'Belum ada riwayat program yang selesai.' }}</td></tr>
+                    <tr><td class="staff-history-table-empty" colspan="6">{{ $search !== '' || $period !== '1_tahun' || $jenis !== '' || $statusHonor !== '' ? 'Tidak ada riwayat yang cocok dengan filter.' : 'Belum ada riwayat program yang selesai.' }}</td></tr>
                 @endforelse
             </tbody>
         </table>

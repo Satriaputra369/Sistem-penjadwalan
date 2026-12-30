@@ -180,7 +180,7 @@ if (panelProgram && formProgram) {
         }
 
         const namaProgram = document.getElementById('fnp').value.trim() || 'Program baru';
-        const jenisProgram = getJenis() === 'ujk' ? 'UJK' : 'Pelatihan';
+        const jenisProgram = getJenis() === 'ujk' ? 'Sertifikasi' : 'Pelatihan';
         const kelasJenis = getJenis() === 'ujk' ? 'uj' : 'pl';
         const namaMitra = mitra.selectedOptions[0]?.value ? mitra.selectedOptions[0].textContent.trim() : 'Pilih mitra';
         const petugasDipilih = [...daftarPetugas.querySelectorAll('.staff-option input:checked')]

@@ -35,7 +35,7 @@
         <h1 class="program-detail__title-text">{{ $program->nama }}</h1>
         <p class="program-detail__partner">{{ $program->mitra?->nama ?? 'Mitra' }}</p>
         <div class="program-detail__badges staff-detail-badges">
-            <span class="tg program-detail__kind {{ $program->jenis === 'ujk' ? 'uj' : 'pl' }}">{{ $program->jenis === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>
+            <span class="tg program-detail__kind {{ $program->jenis === 'ujk' ? 'uj' : 'pl' }}">{{ $program->jenis === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>
             <span class="pill program-detail__status {{ $kelasPenandaRelatif }}">{{ $penandaRelatif }}</span>
             <details class="program-highlight-picker" data-program-color-picker>
                 <summary aria-label="Ubah warna jadwal saya" title="Ubah warna jadwal saya"><span class="program-highlight-current staff-personal-color {{ $program->pivot->highlight_color === null ? ($program->jenis === 'ujk' ? 'uj' : 'pl') : 'program-color-'.$program->pivot->highlight_color }}" aria-hidden="true"></span><x-heroicon-o-chevron-down class="hero-icon" aria-hidden="true" /></summary>

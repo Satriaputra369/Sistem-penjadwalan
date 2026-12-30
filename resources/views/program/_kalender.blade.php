@@ -10,7 +10,7 @@
 <div class="program-calendar-toolbar">
     <div class="lg calendar-legend calendar-legend--compact" data-compact-legend aria-label="Jenis jadwal dan sorotan program">
         <span class="tg pl calendar-legend-item">Pelatihan</span>
-        <span class="tg uj calendar-legend-item">UJK</span>
+        <span class="tg uj calendar-legend-item">Sertifikasi</span>
         <span class="tg ok calendar-legend-item">Sertifikat</span>
         @if ($coloredPrograms->isNotEmpty())
             @foreach ($coloredPrograms->take(5) as $coloredProgram)
@@ -142,7 +142,7 @@
                             implode(', ', $b['petugas']) ?: 'Belum ada petugas', $b['status'],
                         ])
                         : implode(' · ', [
-                            $b['jenis'] === 'ujk' ? 'UJK' : 'Pelatihan', $b['nama'], $b['mitra'],
+                            $b['jenis'] === 'ujk' ? 'Sertifikasi' : 'Pelatihan', $b['nama'], $b['mitra'],
                             \Carbon\Carbon::parse($b['periode_mulai'])->locale('id')->translatedFormat('j M Y').' – '.\Carbon\Carbon::parse($b['periode_selesai'])->locale('id')->translatedFormat('j M Y'),
                             $b['jam'] ?? 'Jam belum ditentukan', $b['lokasi'] ?? 'Lokasi belum ditentukan',
                             implode(', ', $b['petugas']) ?: 'Belum ada petugas',

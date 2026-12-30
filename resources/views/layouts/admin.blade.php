@@ -12,10 +12,10 @@
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=20261226-8">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=20261230-11">
     @stack('head')
-    <link rel="stylesheet" href="{{ asset('css/interface.css') }}?v=20261214-2">
-    <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v=20261220-8">
+    <link rel="stylesheet" href="{{ asset('css/interface.css') }}?v=20261230-1">
+    <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v=20261230-1">
 </head>
 <body class="admin-portal">
 <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -44,7 +44,16 @@
     <main class="mn" id="main-content" tabindex="-1">
         <div class="admin-topbar"><div class="workspace-label"><span>Ruang kerja admin</span><span aria-hidden="true">/</span><strong>@yield('title', 'Dashboard')</strong></div></div>
         @if (session('info'))
-            <div class="info" role="status">{{ session('info') }}</div>
+            <div class="info {{ request()->routeIs('pembayaran.index') ? 'payment-toast payment-toast--success' : '' }}" role="status" @if(request()->routeIs('pembayaran.index')) data-payment-toast data-toast-dismiss-after="4000" @endif>
+                @if(request()->routeIs('pembayaran.index') && in_array(session('info'), ['Bukti transfer berhasil diunggah.', 'Bukti transfer honor berhasil diunggah.'], true))
+                    Bukti tersimpan
+                @else
+                    {{ session('info') }}
+                @endif
+                @if(request()->routeIs('pembayaran.index'))
+                    <button class="payment-toast__close" type="button" data-toast-close aria-label="Tutup notifikasi" title="Tutup notifikasi"><x-heroicon-o-x-mark class="hero-icon" aria-hidden="true" /></button>
+                @endif
+            </div>
         @endif
         @yield('content')
     </main>

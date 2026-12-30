@@ -11,6 +11,8 @@ use App\Models\Program;
 use App\Models\TerminPembayaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Excel as ExcelWriter;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -76,8 +78,309 @@ class BackendIntegrityTest extends TestCase
             ->assertSee('Kembali ke daftar')
             ->assertSee('Mitra Tampilan Pembayaran')
             ->assertSee('Excel (.xlsx)')
+            ->assertSee('Termin')
+            ->assertSee('Honor untuk petugas')
+            ->assertSee('id="payment-proof-preview-dialog"', false)
+            ->assertSee('Pratinjau bukti transfer')
+            ->assertSee('Simpan pembayaran &amp; honor', false)
             ->assertDontSee('program-select');
         $this->assertSame(1, substr_count($detailResponse->getContent(), 'Program Detail Pembayaran'));
+    }
+
+    public function test_admin_can_print_paid_and_unpaid_term_invoices(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 16)->setTime(9, 50));
+        $this->actingAs($this->createAdmin());
+        $mitra = Mitra::create([
+            'nama' => 'Mitra Invoice Test',
+            'jenis' => 'Perusahaan',
+            'pic' => 'PIC Invoice',
+            'whatsapp' => '081234567890',
+            'alamat' => 'Jl. Invoice No. 1',
+        ]);
+        $program = $this->createProgram($mitra, 'Program Invoice Test');
+        $payment = Pembayaran::create([
+            'program_id' => $program->id,
+            'skema' => 2,
+            'nilai_kontrak' => 750000,
+            'nominal_dp' => 0,
+        ]);
+        $term = $payment->termin()->create([
+            'nama' => 'Pelunasan',
+            'nominal' => 750000,
+            'status' => 'belum',
+            'jatuh_tempo' => '2026-10-20',
+        ]);
+
+        $this->get(route('pembayaran.termin.invoice', $term))
+            ->assertOk()
+            ->assertSee('BELUM LUNAS')
+            ->assertSee('Program Invoice Test')
+            ->assertSee('Mitra Invoice Test')
+            ->assertSee('PIC Invoice')
+            ->assertSee('081234567890')
+            ->assertSee('Rp 750.000')
+            ->assertSee('SISA TAGIHAN');
+
+        $term->update(['status' => 'lunas', 'tanggal_dibayar' => '2026-10-16']);
+
+        $this->get(route('pembayaran.termin.invoice', $term))
+            ->assertOk()
+            ->assertSee('LUNAS')
+            ->assertDontSee('BELUM LUNAS')
+            ->assertSee('TANGGAL LUNAS')
+            ->assertSee('16 Oktober 2026')
+            ->assertSee('TOTAL DITERIMA');
+    }
+
+    public function test_admin_can_upload_replace_and_download_a_private_payment_proof(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->createAdmin());
+        $program = $this->createProgram(
+            Mitra::create(['nama' => 'Mitra Bukti Transfer', 'jenis' => 'Perusahaan']),
+            'Program Bukti Transfer',
+        );
+        $payment = Pembayaran::create([
+            'program_id' => $program->id,
+            'skema' => 2,
+            'nilai_kontrak' => 500000,
+            'nominal_dp' => 0,
+        ]);
+        $term = $payment->termin()->create(['nama' => 'Termin pertama', 'nominal' => 500000, 'status' => 'belum']);
+        $firstFile = UploadedFile::fake()->create('transfer.pdf', 100, 'application/pdf');
+
+        $this->post(route('pembayaran.termin.proof.upload', $term), ['bukti_transfer' => $firstFile])
+            ->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertSessionHas('info', 'Bukti transfer berhasil diunggah.');
+
+        $firstPath = $term->fresh()->bukti_transfer_path;
+        $this->assertIsString($firstPath);
+        $this->assertSame('transfer.pdf', $term->fresh()->bukti_transfer_name);
+        Storage::disk('local')->assertExists($firstPath);
+        $this->get(route('pembayaran.termin.proof.view', $term))
+            ->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="bukti-transfer-termin-'.$term->id.'.pdf"');
+        $this->get(route('pembayaran.termin.proof.download', $term))
+            ->assertDownload('bukti-transfer-termin-'.$term->id.'.pdf');
+
+        $secondFile = UploadedFile::fake()->create('transfer-kedua.pdf', 100, 'application/pdf');
+        $this->post(route('pembayaran.termin.proof.upload', $term), ['bukti_transfer' => $secondFile])
+            ->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]));
+
+        $secondPath = $term->fresh()->bukti_transfer_path;
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('local')->assertMissing($firstPath);
+        Storage::disk('local')->assertExists($secondPath);
+        $this->assertSame('belum', $term->fresh()->status);
+        $this->get(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertSee('Bukti tersimpan')
+            ->assertSee('transfer-kedua.pdf')
+            ->assertSee('Unggah')
+            ->assertSee('data-proof-preview', false)
+            ->assertSee('Hapus bukti');
+
+        $this->delete(route('pembayaran.termin.proof.destroy', $term))
+            ->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertSessionHas('info', 'Bukti transfer berhasil dihapus.');
+        $this->assertNull($term->fresh()->bukti_transfer_path);
+        $this->assertNull($term->fresh()->bukti_transfer_name);
+        Storage::disk('local')->assertMissing($secondPath);
+    }
+
+    public function test_admin_can_upload_replace_view_and_download_a_private_honor_proof(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->createAdmin());
+        $program = $this->createProgram(
+            Mitra::create(['nama' => 'Mitra Bukti Honor', 'jenis' => 'Perusahaan']),
+            'Program Bukti Honor',
+        );
+        $staff = Petugas::create(['nama' => 'Petugas Bukti Honor', 'peran' => 'instruktur']);
+        $program->petugas()->attach($staff->id, ['honor' => 500000, 'status_honor' => 'belum']);
+
+        $this->post(route('pembayaran.honor.proof.upload', ['program' => $program, 'petugas' => $staff]), [
+            'bukti_honor' => UploadedFile::fake()->create('bukti-honor.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertSessionHas('info', 'Bukti transfer honor berhasil diunggah.');
+
+        $assignment = $program->fresh()->petugas()->whereKey($staff->id)->firstOrFail()->pivot;
+        $firstPath = $assignment->honor_bukti_transfer_path;
+        $this->assertDatabaseHas('program_petugas', [
+            'program_id' => $program->id,
+            'petugas_id' => $staff->id,
+            'honor_bukti_transfer_path' => $firstPath,
+            'honor_bukti_transfer_name' => 'bukti-honor.pdf',
+        ]);
+        Storage::disk('local')->assertExists($firstPath);
+        $this->get(route('pembayaran.honor.proof.view', ['program' => $program, 'petugas' => $staff]))
+            ->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="bukti-transfer-honor-'.$program->id.'-'.$staff->id.'.pdf"');
+        $this->get(route('pembayaran.honor.proof.download', ['program' => $program, 'petugas' => $staff]))
+            ->assertDownload('bukti-transfer-honor-'.$program->id.'-'.$staff->id.'.pdf');
+
+        $this->post(route('pembayaran.honor.proof.upload', ['program' => $program, 'petugas' => $staff]), [
+            'bukti_honor' => UploadedFile::fake()->create('bukti-honor-kedua.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]));
+
+        $secondPath = $program->fresh()->petugas()->whereKey($staff->id)->firstOrFail()->pivot->honor_bukti_transfer_path;
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('local')->assertMissing($firstPath);
+        Storage::disk('local')->assertExists($secondPath);
+        $this->get(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertOk()
+            ->assertSee('Bukti tersimpan')
+            ->assertSee('bukti-honor-kedua.pdf')
+            ->assertSee('Unggah')
+            ->assertSee('data-proof-preview', false)
+            ->assertSee('Hapus bukti');
+
+        $this->delete(route('pembayaran.honor.proof.destroy', ['program' => $program, 'petugas' => $staff]))
+            ->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]))
+            ->assertSessionHas('info', 'Bukti honor berhasil dihapus.');
+        $this->assertDatabaseHas('program_petugas', [
+            'program_id' => $program->id,
+            'petugas_id' => $staff->id,
+            'honor_bukti_transfer_path' => null,
+            'honor_bukti_transfer_name' => null,
+        ]);
+        Storage::disk('local')->assertMissing($secondPath);
+    }
+
+    public function test_honor_proof_upload_rejects_unsupported_and_oversized_files(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->createAdmin());
+        $program = $this->createProgram(
+            Mitra::create(['nama' => 'Mitra Validasi Bukti Honor', 'jenis' => 'Perusahaan']),
+            'Program Validasi Bukti Honor',
+        );
+        $staff = Petugas::create(['nama' => 'Petugas Validasi Bukti Honor', 'peran' => 'instruktur']);
+        $program->petugas()->attach($staff->id, ['honor' => 500000, 'status_honor' => 'belum']);
+        $uploadUrl = route('pembayaran.honor.proof.upload', ['program' => $program, 'petugas' => $staff]);
+
+        $this->post($uploadUrl, [
+            'bukti_honor' => UploadedFile::fake()->create('payload.exe', 100, 'application/octet-stream'),
+        ])->assertSessionHasErrors('bukti_honor');
+
+        $this->post($uploadUrl, [
+            'bukti_honor' => UploadedFile::fake()->create('terlalu-besar.pdf', 5121, 'application/pdf'),
+        ])->assertSessionHasErrors('bukti_honor');
+
+        $this->assertDatabaseHas('program_petugas', [
+            'program_id' => $program->id,
+            'petugas_id' => $staff->id,
+            'honor_bukti_transfer_path' => null,
+        ]);
+        Storage::disk('local')->assertEmpty();
+    }
+
+    public function test_admin_payment_proof_upload_rejects_unsupported_files(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->createAdmin());
+        $program = $this->createProgram(
+            Mitra::create(['nama' => 'Mitra File Tidak Valid', 'jenis' => 'Perusahaan']),
+            'Program File Tidak Valid',
+        );
+        $payment = Pembayaran::create([
+            'program_id' => $program->id,
+            'skema' => 2,
+            'nilai_kontrak' => 100000,
+            'nominal_dp' => 0,
+        ]);
+        $term = $payment->termin()->create(['nama' => 'Termin pertama', 'nominal' => 100000, 'status' => 'belum']);
+
+        $this->post(route('pembayaran.termin.proof.upload', $term), [
+            'bukti_transfer' => UploadedFile::fake()->create('payload.exe', 100, 'application/octet-stream'),
+        ])->assertSessionHasErrors('bukti_transfer');
+
+        $this->post(route('pembayaran.termin.proof.upload', $term), [
+            'bukti_transfer' => UploadedFile::fake()->create('too-large.pdf', 5121, 'application/pdf'),
+        ])->assertSessionHasErrors('bukti_transfer');
+
+        $this->assertNull($term->fresh()->bukti_transfer_path);
+        Storage::disk('local')->assertEmpty();
+    }
+
+    public function test_removing_a_term_deletes_its_private_payment_proof(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->createAdmin());
+        $program = $this->createProgram(
+            Mitra::create(['nama' => 'Mitra Hapus Bukti', 'jenis' => 'Perusahaan']),
+            'Program Hapus Bukti',
+        );
+        $payment = Pembayaran::create([
+            'program_id' => $program->id,
+            'skema' => 2,
+            'nilai_kontrak' => 100000,
+            'nominal_dp' => 0,
+        ]);
+        $term = $payment->termin()->create([
+            'nama' => 'Termin dengan bukti',
+            'nominal' => 100000,
+            'status' => 'belum',
+        ]);
+        $proofPath = 'payment-proofs/'.$term->id.'/proof.pdf';
+        $term->update(['bukti_transfer_path' => $proofPath]);
+        Storage::disk('local')->put($proofPath, 'proof');
+
+        $this->post(route('pembayaran.store'), $this->paymentPayload($program, $payment))
+            ->assertRedirect(route('pembayaran.index', ['program_id' => $program->id]));
+
+        $this->assertDatabaseMissing('termin_pembayarans', ['id' => $term->id]);
+        Storage::disk('local')->assertMissing($proofPath);
+    }
+
+    public function test_non_admin_cannot_upload_or_download_payment_proofs(): void
+    {
+        Storage::fake('local');
+        $program = $this->createProgram(
+            Mitra::create(['nama' => 'Mitra Bukti Terbatas', 'jenis' => 'Perusahaan']),
+            'Program Bukti Terbatas',
+        );
+        $payment = Pembayaran::create([
+            'program_id' => $program->id,
+            'skema' => 2,
+            'nilai_kontrak' => 100000,
+            'nominal_dp' => 0,
+        ]);
+        $term = $payment->termin()->create([
+            'nama' => 'Termin pertama',
+            'nominal' => 100000,
+            'status' => 'belum',
+        ]);
+
+        $proofPath = 'payment-proofs/'.$term->id.'/proof.pdf';
+        Storage::disk('local')->put($proofPath, 'proof');
+        $term->update(['bukti_transfer_path' => $proofPath]);
+        $staff = Petugas::create(['nama' => 'Petugas Bukti Terbatas', 'peran' => 'instruktur']);
+        $honorProofPath = 'payment-proofs/honor/'.$program->id.'/'.$staff->id.'/proof.pdf';
+        Storage::disk('local')->put($honorProofPath, 'proof');
+        $program->petugas()->attach($staff->id, [
+            'honor' => 100000,
+            'status_honor' => 'belum',
+            'honor_bukti_transfer_path' => $honorProofPath,
+            'honor_bukti_transfer_name' => 'proof.pdf',
+        ]);
+
+        $user = User::factory()->create(['role' => 'petugas']);
+        $this->actingAs($user)
+            ->post(route('pembayaran.termin.proof.upload', $term), [
+                'bukti_transfer' => UploadedFile::fake()->create('transfer.pdf', 100, 'application/pdf'),
+            ])
+            ->assertForbidden();
+        $this->get(route('pembayaran.termin.proof.download', $term))->assertForbidden();
+        $this->get(route('pembayaran.termin.proof.view', $term))->assertForbidden();
+        $this->delete(route('pembayaran.termin.proof.destroy', $term))->assertForbidden();
+        $this->post(route('pembayaran.honor.proof.upload', ['program' => $program, 'petugas' => $staff]), [
+            'bukti_honor' => UploadedFile::fake()->create('transfer-honor.pdf', 100, 'application/pdf'),
+        ])->assertForbidden();
+        $this->get(route('pembayaran.honor.proof.view', ['program' => $program, 'petugas' => $staff]))->assertForbidden();
+        $this->get(route('pembayaran.honor.proof.download', ['program' => $program, 'petugas' => $staff]))->assertForbidden();
+        $this->delete(route('pembayaran.honor.proof.destroy', ['program' => $program, 'petugas' => $staff]))->assertForbidden();
+        Storage::disk('local')->assertExists([$proofPath, $honorProofPath]);
     }
 
     public function test_admin_payment_page_still_displays_staff_honor_amounts(): void

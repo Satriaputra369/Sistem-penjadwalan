@@ -60,7 +60,7 @@
     <input type="hidden" name="bulan" value="{{ $bulan }}">
     <input type="hidden" name="tanggal" value="{{ $fokusTanggal }}">
     <div><label for="staff-search">Cari penugasan</label><input id="staff-search" type="search" name="q" value="{{ $search }}" maxlength="100" placeholder="Program, mitra, atau lokasi"></div>
-    <div><label for="staff-type">Jenis program</label><select id="staff-type" name="jenis"><option value="">Semua jenis</option><option value="pelatihan" @selected($jenis === 'pelatihan')>Pelatihan · Instruktur</option><option value="ujk" @selected($jenis === 'ujk')>UJK · Asesor</option></select></div>
+    <div><label for="staff-type">Jenis program</label><select id="staff-type" name="jenis"><option value="">Semua jenis</option><option value="pelatihan" @selected($jenis === 'pelatihan')>Pelatihan · Instruktur</option><option value="ujk" @selected($jenis === 'ujk')>Sertifikasi · Asesor</option></select></div>
     <div><label for="staff-status">Status program</label><select id="staff-status" name="status"><option value="">Semua status</option>@foreach ($labelsStatus as $key => [$label])<option value="{{ $key }}" @selected($status === $key)>{{ $label }}</option>@endforeach</select></div>
     <button class="btn" type="submit">Terapkan</button>
     @if ($search !== '' || $jenis !== '' || $status !== '')<a class="nv" href="{{ route('petugas.jadwal', $queryFor(['q' => null, 'jenis' => null, 'status' => null])) }}">Reset</a>@endif
@@ -97,7 +97,7 @@
         </div>
         <div class="lg calendar-legend staff-calendar-legend" aria-label="Jenis jadwal">
             <span class="tg pl calendar-legend-item">Pelatihan</span>
-            <span class="tg uj calendar-legend-item">UJK</span>
+            <span class="tg uj calendar-legend-item">Sertifikasi</span>
             <span class="tg ok calendar-legend-item">Sertifikat</span>
             @php $personalLegends = collect($programs)->whereNotNull('warna')->sortBy('nama')->values(); @endphp
             <span data-personal-legends>
@@ -194,7 +194,7 @@
                     <div class="hd"><span class="pill {{ $statusClass }}">{{ $statusLabel }}</span><span class="mu">{{ $cards->count() }}</span></div>
                     @forelse ($cards as $program)
                         <article class="kd">
-                            <span class="tg {{ $program['jenis'] === 'ujk' ? 'uj' : 'pl' }}" style="align-self:flex-start">{{ $program['jenis'] === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>
+                            <span class="tg {{ $program['jenis'] === 'ujk' ? 'uj' : 'pl' }}" style="align-self:flex-start">{{ $program['jenis'] === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>
                             <div class="staff-board-program-heading">
                             <span class="staff-program-highlight-dot {{ $program['warna'] === null ? ($program['jenis'] === 'ujk' ? 'uj' : 'pl') : 'program-color-'.$program['warna'] }}" data-calendar-event-id="program-{{ $program['id'] }}" aria-label="Highlight jadwal"></span>
                             <b><a data-staff-detail href="{{ route('petugas.program.detail', $queryFor(['program' => $program['id'], 'bulan' => $bulan, 'tanggal' => $fokusTanggal])) }}">{{ $program['nama'] }}</a></b>
@@ -236,7 +236,7 @@
                 @endphp
                 <a class="staff-mobile-agenda-card" data-staff-detail href="{{ route('petugas.program.detail', $queryFor(['program' => $agendaProgram['id'], 'bulan' => $bulan, 'tanggal' => $fokusTanggal])) }}" aria-label="Detail {{ $agendaProgram['nama'] }} untuk {{ $agendaProgram['mitra'] }}">
                     <div class="staff-mobile-agenda-badges">
-                        <span class="tg {{ $agendaProgram['jenis'] === 'ujk' ? 'uj' : 'pl' }}">{{ $agendaProgram['jenis'] === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>
+                        <span class="tg {{ $agendaProgram['jenis'] === 'ujk' ? 'uj' : 'pl' }}">{{ $agendaProgram['jenis'] === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>
                         <span class="tg staff-code-badge">{{ $programCode }}</span>
                         <span class="tg staff-day-badge">Hari ke-{{ $hariKe }} dari {{ $durasi }}</span>
                     </div>

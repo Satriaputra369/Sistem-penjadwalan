@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TerminPembayaran extends Model
 {
-    protected $fillable = ['pembayaran_id', 'nama', 'jatuh_tempo', 'tanggal_dibayar', 'nominal', 'status'];
+    protected $fillable = ['pembayaran_id', 'nama', 'jatuh_tempo', 'tanggal_dibayar', 'nominal', 'status', 'bukti_transfer_path', 'bukti_transfer_name'];
 
     protected function casts(): array
     {

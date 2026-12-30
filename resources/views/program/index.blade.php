@@ -93,7 +93,7 @@
                     <select id="fj" name="jenis">
                         <option value="">Semua jenis kegiatan</option>
                         <option value="pelatihan" @selected(request('jenis') === 'pelatihan')>Pelatihan</option>
-                        <option value="ujk" @selected(request('jenis') === 'ujk')>UJK</option>
+                        <option value="ujk" @selected(request('jenis') === 'ujk')>Sertifikasi</option>
                     </select></div>
                 <div><label for="fstatus">Status program</label>
                     <select id="fstatus" name="status">
@@ -155,7 +155,7 @@
                 @endphp
                 <fieldset class="form-section program-section"><legend>Program</legend>
                     <div class="f"><label for="fm-search">Mitra <span class="required-mark">*</span></label><div class="searchable-select" id="mitra-combobox"><input id="fm-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mitra-options" placeholder="Cari mitra" autocomplete="off" required><div id="mitra-options" class="searchable-options" role="listbox" hidden></div><select id="fmt" name="mitra_id" hidden><option value="">Pilih mitra</option>@foreach ($daftarMitra as $m)<option value="{{ $m->id }}" data-alamat="{{ $m->alamat }}" @selected((string) old('mitra_id', $editing['mitra_id'] ?? '') === (string) $m->id)>{{ $m->nama }}</option>@endforeach</select></div>@error('mitra_id')<small class="field-error">{{ $message }}</small>@enderror</div>
-                    <div class="f"><span class="form-label">Jenis <span class="required-mark">*</span></span><div class="program-type-options" role="radiogroup" aria-label="Jenis program"><label><input type="radio" name="jenis" value="pelatihan" @checked(old('jenis', $editing['jenis'] ?? 'pelatihan') === 'pelatihan') required><span>Pelatihan</span></label><label><input type="radio" name="jenis" value="ujk" @checked(old('jenis', $editing['jenis'] ?? '') === 'ujk') required><span>UJK</span></label></div>@error('jenis')<small class="field-error">{{ $message }}</small>@enderror</div>
+                    <div class="f"><span class="form-label">Jenis <span class="required-mark">*</span></span><div class="program-type-options" role="radiogroup" aria-label="Jenis program"><label><input type="radio" name="jenis" value="pelatihan" @checked(old('jenis', $editing['jenis'] ?? 'pelatihan') === 'pelatihan') required><span>Pelatihan</span></label><label><input type="radio" name="jenis" value="ujk" @checked(old('jenis', $editing['jenis'] ?? '') === 'ujk') required><span>Sertifikasi</span></label></div>@error('jenis')<small class="field-error">{{ $message }}</small>@enderror</div>
                     <div class="f"><label for="fnp">Nama program <span class="required-mark">*</span></label><input id="fnp" name="nama" placeholder="Pelatihan AI" value="{{ old('nama', $editing['nama'] ?? '') }}" required>@error('nama')<small class="field-error">{{ $message }}</small>@enderror</div>
                 </fieldset>
                 <fieldset class="form-section program-section"><legend>Jadwal</legend>
@@ -333,7 +333,7 @@
                     <h2 id="program-detail-title" class="program-detail__title-text">{{ $detail['nama'] }}</h2>
                     <p class="program-detail__partner">{{ $detail['mitra'] }}</p>
                     <div class="program-detail__badges">
-                        <span class="tg program-detail__kind {{ $warnaProgramDefault }}">{{ $detail['jenis'] === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>
+                        <span class="tg program-detail__kind {{ $warnaProgramDefault }}">{{ $detail['jenis'] === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>
                         <span class="pill program-detail__status {{ $sKelas }}">{{ $sLabel }}</span>
                         <details class="program-highlight-picker" data-program-color-picker>
                             <summary aria-label="Ubah warna program" title="Ubah warna program">

@@ -35,7 +35,7 @@ class Program extends Model
     public function petugas(): BelongsToMany
     {
         return $this->belongsToMany(Petugas::class, 'program_petugas')
-            ->withPivot(['honor', 'status_honor', 'honor_tanggal_dibayar', 'highlight_color'])
+            ->withPivot(['honor', 'status_honor', 'honor_tanggal_dibayar', 'honor_bukti_transfer_path', 'honor_bukti_transfer_name', 'highlight_color'])
             ->withTimestamps();
     }
 

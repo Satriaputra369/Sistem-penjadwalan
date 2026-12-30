@@ -38,7 +38,7 @@
         @if ($mitraDetail->programs->isNotEmpty())
             <div class="table-wrap mitra-program-preview-wrap" role="region" aria-label="Program milik {{ $mitraDetail->nama }}" tabindex="0">
                 <table class="mitra-program-preview-table">
-                    <thead><tr><th>Program</th><th>Periode</th><th>Jenis</th><th>Status</th></tr></thead>
+                    <thead><tr><th class="row-number-column">No.</th><th>Program</th><th>Periode</th><th>Jenis</th><th>Status</th></tr></thead>
                     <tbody>
                     @foreach ($mitraDetail->programs->sortBy('tanggal_mulai') as $program)
                         @php
@@ -52,9 +52,9 @@
                         @endphp
                         @php $programDetailUrl = route('program.index', ['program' => $program->id, 'buka' => 'detail']); @endphp
                         <tr class="mitra-program-preview-row" data-program-detail-url="{{ $programDetailUrl }}" tabindex="0" aria-label="Buka detail program {{ $program->nama }}">
-                            <td><a class="mitra-program-preview-link" href="{{ $programDetailUrl }}">{{ $program->nama }}</a></td>
+                            <td class="row-number-column">{{ $loop->iteration }}</td><td><a class="mitra-program-preview-link" href="{{ $programDetailUrl }}">{{ $program->nama }}</a></td>
                             <td>{{ $program->tanggal_mulai?->locale('id')->translatedFormat('j M Y') }}@if ($program->tanggal_selesai && $program->tanggal_selesai->toDateString() !== $program->tanggal_mulai?->toDateString()) – {{ $program->tanggal_selesai->locale('id')->translatedFormat('j M Y') }}@endif</td>
-                            <td>{{ $program->jenis === 'ujk' ? 'UJK' : 'Pelatihan' }}</td>
+                            <td>{{ $program->jenis === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</td>
                             <td><span class="tg {{ $statusClass }}">{{ $statusLabels[$program->status] ?? ucfirst($program->status) }}</span></td>
                         </tr>
                     @endforeach
@@ -102,11 +102,13 @@
             <a class="mitra-filter-reset" href="{{ route('mitra.index') }}">Reset</a>
         </form>
         <div class="table-wrap"><table class="mitra-directory-table">
-            <thead><tr><th class="mitra-selection-column"><input type="checkbox" data-mitra-select-all aria-label="Pilih semua mitra belum lunas yang tampil"></th><th>Mitra</th><th>PIC</th><th>Program</th><th>Status kontrak</th><th>Aksi</th></tr></thead>
+            <thead><tr><th class="mitra-selection-column"><input type="checkbox" data-mitra-select-all aria-label="Pilih semua mitra belum lunas yang tampil"></th><th class="row-number-column">No.</th><th>Mitra</th><th>PIC</th><th>Program</th><th>Status kontrak</th><th>Aksi</th></tr></thead>
             <tbody>
             @forelse($daftarMitra as $mitra)
                 @php
-                    $programTypes = $mitra->programs->pluck('jenis')->unique();
+                    $programTypes = $mitra->programs->pluck('jenis')->unique()
+                        ->sortBy(fn (string $jenis): int => $jenis === 'ujk' ? 1 : 0)
+                        ->values();
                     $mitraWhatsappNumber = preg_replace('/\D+/', '', $mitra->whatsapp ?? '');
                     if (str_starts_with($mitraWhatsappNumber, '0')) {
                         $mitraWhatsappNumber = '62'.substr($mitraWhatsappNumber, 1);
@@ -116,29 +118,29 @@
                 @endphp
                 @php $mitraIsSelected = $mitraDetail?->is($mitra) ?? false; $mitraDetailUrl = route('mitra.index', $mitraIsSelected ? $mitraFilters : array_merge($mitraFilters, ['detail' => $mitra->id])); @endphp
                 <tr class="mitra-clickable-row {{ $mitraIsSelected ? 'is-selected' : '' }}" data-mitra-row data-detail-url="{{ $mitraDetailUrl }}" tabindex="0" aria-label="{{ $mitraIsSelected ? 'Tutup detail' : 'Lihat program' }} {{ $mitra->nama }}">
-                    <td class="mitra-selection-column"><input type="checkbox" name="mitra_ids[]" value="{{ $mitra->id }}" form="mitra-reminder-form" data-mitra-select aria-label="Pilih {{ $mitra->nama }}" @disabled($mitra->contract_status !== 'belum_lunas') @if ($mitra->contract_status !== 'belum_lunas') title="{{ $mitra->contract_status === 'lunas' ? 'Kontrak mitra sudah lunas.' : 'Mitra belum memiliki kontrak pembayaran.' }}" @endif></td>
-                    <td><a class="mitra-name-link {{ $mitraIsSelected ? 'is-selected' : '' }}" href="{{ $mitraDetailUrl }}" aria-expanded="{{ $mitraIsSelected ? 'true' : 'false' }}">{{ $mitra->nama }}</a><div class="mu">{{ $mitra->jenis }}</div><div class="mu">{{ $mitra->alamat ?: 'Alamat belum diisi' }}</div></td>
-                    <td>{{ $mitra->pic ?: '—' }}<div class="mu">WA: {{ $mitra->whatsapp ?: '—' }}</div>
+                    <td class="mitra-selection-column"><input type="checkbox" name="mitra_ids[]" value="{{ $mitra->id }}" form="mitra-reminder-form" data-mitra-select aria-label="Pilih {{ $mitra->nama }}" @disabled($mitra->contract_status !== 'belum_lunas') @if ($mitra->contract_status !== 'belum_lunas') title="{{ $mitra->contract_status === 'lunas' ? 'Kontrak mitra sudah lunas.' : 'Mitra belum memiliki kontrak pembayaran.' }}" @endif></td><td class="row-number-column">{{ $loop->iteration }}</td>
+                    <td><a class="mitra-name-link {{ $mitraIsSelected ? 'is-selected' : '' }}" href="{{ $mitraDetailUrl }}" aria-expanded="{{ $mitraIsSelected ? 'true' : 'false' }}">{{ $mitra->nama }}</a><div class="mu">{{ $mitra->jenis }}</div><div class="mu mitra-address" title="{{ $mitra->alamat ?: 'Alamat belum diisi' }}">{{ $mitra->alamat ?: 'Alamat belum diisi' }}</div></td>
+                    <td>{{ $mitra->pic ?: '—' }}<div class="mitra-contact-whatsapp"><span class="mu">WA: {{ $mitra->whatsapp ?: '—' }}</span>
                         @if ($mitraWhatsappNumber !== '')
-                            <a class="nv" href="https://wa.me/{{ $mitraWhatsappNumber }}" target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp {{ $mitra->nama }}">Chat</a>
+                            <a class="mitra-whatsapp-link" href="https://wa.me/{{ $mitraWhatsappNumber }}" target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp {{ $mitra->nama }}" title="Chat WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 11.7a8.1 8.1 0 0 1-12 7.1L4 20l1.2-4A8.1 8.1 0 1 1 20.1 11.7Z" /><path d="M9 8.4c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5 0 .4-.2 1-.6 1.3-.4.4-1 .6-1.5.6-1 0-2.3-.5-3.6-1.7-1.5-1.3-2.4-2.9-2.5-4 0-.8.3-1.5.6-2.1Z" /></svg></a>
                         @endif
-                    </td>
-                    <td class="mitra-program-types">@forelse($programTypes as $jenis)<span class="tg {{ $jenis === 'ujk' ? 'uj' : 'pl' }}">{{ $jenis === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>@empty<span class="mu">Belum ada</span>@endforelse</td>
+                    </div></td>
+                    <td class="mitra-program-types">@forelse($programTypes as $jenis)<span class="tg {{ $jenis === 'ujk' ? 'uj' : 'pl' }}">{{ $jenis === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>@empty<span class="mu">Belum ada</span>@endforelse</td>
                     <td class="mitra-contract-status">
                         @if ($mitra->contract_status === 'lunas')
                             <span class="tg ok">Lunas</span>
                         @elseif ($mitra->contract_status === 'belum_lunas')
                             <span class="tg wt">Belum lunas</span>
-                            <strong>Rp{{ number_format((float) $mitra->contract_unpaid_amount, 0, ',', '.') }}</strong>
                             <small>Sisa kontrak</small>
+                            <strong>Rp{{ number_format((float) $mitra->contract_unpaid_amount, 0, ',', '.') }}</strong>
                         @else
                             <span class="tg wt">Belum ada kontrak</span>
                         @endif
                     </td>
-                    <td><div class="lg"><a class="nv" href="{{ route('mitra.index', ['edit' => $mitra->id]) }}" title="Edit {{ $mitra->nama }}" aria-label="Edit mitra {{ $mitra->nama }}"><x-heroicon-o-pencil-square class="hero-icon" aria-hidden="true" /></a>
-                        <form method="POST" action="{{ route('mitra.destroy', $mitra) }}" data-swal-title="Hapus mitra?" data-swal-confirm="Mitra {{ $mitra->nama }} akan dihapus. Tindakan ini tidak dapat dibatalkan." data-swal-confirm-label="Hapus mitra">@csrf @method('DELETE')<button class="nv danger-action" type="submit" title="Hapus {{ $mitra->nama }}" aria-label="Hapus mitra {{ $mitra->nama }}"><x-heroicon-o-trash class="hero-icon" aria-hidden="true" /></button></form></div></td>
+                    <td><div class="lg"><a class="nv" href="{{ route('mitra.index', ['edit' => $mitra->id]) }}" title="Edit mitra" aria-label="Edit mitra"><x-heroicon-o-pencil-square class="hero-icon" aria-hidden="true" /></a>
+                        <form method="POST" action="{{ route('mitra.destroy', $mitra) }}" data-swal-title="Hapus mitra?" data-swal-confirm="Mitra {{ $mitra->nama }} akan dihapus. Tindakan ini tidak dapat dibatalkan." data-swal-confirm-label="Hapus mitra">@csrf @method('DELETE')<button class="nv danger-action" type="submit" title="Hapus mitra" aria-label="Hapus mitra"><x-heroicon-o-trash class="hero-icon" aria-hidden="true" /></button></form></div></td>
                 </tr>
-            @empty<tr><td colspan="6" class="mu">{{ $search !== '' || $contractStatus !== '' ? 'Tidak ada mitra yang cocok dengan filter.' : 'Belum ada data mitra. Tambahkan mitra melalui formulir.' }}</td></tr>@endforelse
+            @empty<tr><td colspan="7" class="mu">{{ $search !== '' || $contractStatus !== '' ? 'Tidak ada mitra yang cocok dengan filter.' : 'Belum ada data mitra. Tambahkan mitra melalui formulir.' }}</td></tr>@endforelse
             </tbody>
         </table></div>
     </section>

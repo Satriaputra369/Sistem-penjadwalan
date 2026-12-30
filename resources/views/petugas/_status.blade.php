@@ -1,19 +1,22 @@
 <div class="table-wrap" role="region" aria-label="Status penugasan" tabindex="0">
     <table class="staff-status-table">
         <thead>
-            <tr><th scope="col">Program</th><th scope="col">Mitra</th><th scope="col">Tanggal</th><th scope="col">Petugas</th><th scope="col">Status honor</th><th scope="col">Perkiraan sertifikat</th></tr>
+            <tr><th class="row-number-column" scope="col">No.</th><th scope="col">Program</th><th scope="col">Mitra</th><th scope="col">Tanggal</th><th scope="col">Petugas</th><th scope="col">Status honor</th><th scope="col">Perkiraan sertifikat</th></tr>
         </thead>
+        @php $nomorProgram = 0; @endphp
         @foreach ($labelsStatus as $statusKey => [$statusLabel, $statusClass])
             @php $statusPrograms = collect($programs)->where('status', $statusKey); @endphp
             <tbody>
                 <tr class="gr">
-                    <td colspan="6"><span class="pill {{ $statusClass }}">{{ $statusLabel }}</span> <span class="mu">&nbsp;{{ $statusPrograms->count() }} program</span></td>
+                    <td colspan="7"><span class="pill {{ $statusClass }}">{{ $statusLabel }}</span> <span class="mu">&nbsp;{{ $statusPrograms->count() }} program</span></td>
                 </tr>
                 @foreach ($statusPrograms as $program)
                     <tr>
+                        @php $nomorProgram++; @endphp
+                        <td class="row-number-column">{{ $nomorProgram }}</td>
                         <td class="pn">
                             <a data-staff-detail href="{{ route('petugas.program.detail', $queryFor(['program' => $program['id'], 'bulan' => $bulan, 'tanggal' => $fokusTanggal])) }}"><b>{{ $program['nama'] }}</b></a>
-                            <span class="tg {{ $program['jenis'] === 'ujk' ? 'uj' : 'pl' }}">{{ $program['jenis'] === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>
+                            <span class="tg {{ $program['jenis'] === 'ujk' ? 'uj' : 'pl' }}">{{ $program['jenis'] === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>
                         </td>
                         <td>{{ $program['mitra'] }}</td>
                         <td>{{ \Carbon\Carbon::parse($program['mulai'])->locale('id')->translatedFormat('j M Y') }} – {{ \Carbon\Carbon::parse($program['selesai'])->locale('id')->translatedFormat('j M Y') }}</td>

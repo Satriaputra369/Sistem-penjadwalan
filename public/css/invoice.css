@@ -1,0 +1,63 @@
+*{box-sizing:border-box}
+body{margin:0;background:#F3F4F8;color:#202334;font-family:Inter,Arial,sans-serif}
+.invoice-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:980px;margin:20px auto 12px}
+.invoice-toolbar a,.invoice-toolbar button{display:inline-flex;min-height:42px;align-items:center;justify-content:center;padding:0 16px;border:1px solid #D5D8E2;border-radius:8px;background:#fff;color:#3730A3;font:600 14px Inter,Arial,sans-serif;text-decoration:none;cursor:pointer}
+.invoice-toolbar button{border-color:#4F46E5;background:#4F46E5;color:#fff}
+.invoice-sheet{max-width:980px;margin:0 auto 24px;padding:40px;background:#fff;box-shadow:0 8px 28px #20233412}
+.invoice-document{position:relative;isolation:isolate;min-height:920px;overflow:hidden}
+.invoice-document>*:not(.invoice-watermark){position:relative;z-index:1}
+.invoice-watermark{position:absolute;z-index:0;top:44%;left:50%;font-size:clamp(56px,12vw,120px);font-weight:800;letter-spacing:.08em;white-space:nowrap;transform:translate(-50%,-50%) rotate(-35deg);opacity:.075;pointer-events:none}
+.invoice-watermark--unpaid{color:#E5484D}
+.invoice-watermark--paid{color:#22A06B}
+.invoice-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:24px;border-bottom:3px solid #252735}
+.invoice-logo{display:block;width:min(360px,58%);height:auto}
+.invoice-title{text-align:right}
+.invoice-title h1{margin:0 0 12px;font-size:38px;letter-spacing:.03em}
+.invoice-status{display:inline-flex;min-height:34px;align-items:center;padding:0 14px;border-radius:6px;font-size:13px;font-weight:800;letter-spacing:.04em}
+.invoice-status--paid{background:#DCFCE7;color:#166534}
+.invoice-status--unpaid{background:#FEE2E2;color:#B42318}
+.invoice-parties{display:grid;grid-template-columns:1fr minmax(230px, .8fr);gap:36px;padding:28px 0 20px}
+.invoice-billed-to{display:flex;align-items:flex-start;flex-direction:column;gap:6px;max-width:420px;overflow-wrap:anywhere}
+.invoice-billed-to strong{font-size:18px}
+.invoice-label,.invoice-meta dt{color:#686D7D;font-size:11px;font-weight:700;letter-spacing:.06em}
+.invoice-meta{display:grid;gap:14px;margin:0;text-align:right}
+.invoice-meta dd{margin:4px 0 0;font-weight:700}
+.invoice-date--due{color:#D14343}
+.invoice-date--paid{color:#16834A}
+.invoice-program{display:flex;flex-direction:column;gap:5px;margin:12px 0 22px;padding:12px 14px;border-left:3px solid #4F46E5;background:#F7F7FF}
+.invoice-program strong{font-size:16px}
+.invoice-program>span:last-child{color:#626879;font-size:13px}
+.invoice-table{width:100%;border-collapse:collapse}
+.invoice-table th,.invoice-table td{padding:12px 10px;border-bottom:1px solid #D9DCE5;text-align:left;vertical-align:top}
+.invoice-table thead th{border-bottom:2px solid #252735;font-size:12px}
+.invoice-table .invoice-amount{text-align:right;white-space:nowrap}
+.invoice-total{display:flex;justify-content:flex-end;align-items:center;gap:28px;margin:0 0 30px;padding:18px 10px;border-bottom:2px solid #252735;font-weight:800}
+.invoice-total span{font-size:14px}
+.invoice-total strong{font-size:22px}
+.invoice-note{margin-top:28px;padding:16px 18px;border-left:3px solid #777D8D;background:#F8F9FC}
+.invoice-note h2{margin:0 0 10px;font-size:14px}
+.invoice-note p{margin:7px 0;font-size:13px;line-height:1.6}
+.invoice-footer{display:flex;align-items:center;flex-direction:column;gap:8px;margin-top:56px;padding-top:18px;border-top:1px solid #D9DCE5;text-align:center}
+.invoice-footer span{color:#7A7F8E;font-size:11px}
+@media(max-width:700px){
+    .invoice-toolbar{margin:12px;padding:0}
+    .invoice-sheet{margin:0;padding:22px 16px;box-shadow:none}
+    .invoice-document{min-height:0}
+    .invoice-header{gap:12px}
+    .invoice-logo{width:55%}
+    .invoice-title h1{font-size:28px}
+    .invoice-status{min-height:30px;padding:0 9px;font-size:10px}
+    .invoice-parties{grid-template-columns:1fr;gap:20px}
+    .invoice-meta{text-align:left}
+    .invoice-table th,.invoice-table td{padding:9px 5px;font-size:12px}
+    .invoice-total{gap:12px}
+    .invoice-total strong{font-size:18px}
+}
+@page{size:A4;margin:14mm}
+@media print{
+    body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .invoice-toolbar{display:none}
+    .invoice-sheet{max-width:none;min-height:0;margin:0;padding:0;box-shadow:none}
+    .invoice-document{min-height:0;overflow:visible}
+    .invoice-footer{margin-top:36px}
+}

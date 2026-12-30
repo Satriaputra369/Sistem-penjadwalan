@@ -56,6 +56,15 @@ label, .form-label { line-height: 1.5; }
 .info { padding: 14px 18px; border: 1px solid #d9d5fa; line-height: 1.6; }
 .table-wrap { overflow-x: auto; border-radius: 10px; scrollbar-width: thin; scrollbar-color: #c8ccdc transparent; }
 table { line-height: 1.5; }
+.row-number-column {
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    padding-right: 6px;
+    padding-left: 6px;
+    text-align: center;
+    white-space: nowrap;
+}
 th { padding: 13px 14px; color: #5e677c; font-size: 11px; background: #f8f9fc; letter-spacing: .04em; }
 td { padding: 13px 14px; border-color: #edf0f5; }
 .gr td { height: auto; padding: 11px 14px; background: #f2f4f9; border-bottom: 1px solid var(--line); }

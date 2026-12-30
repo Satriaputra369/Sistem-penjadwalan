@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 @push('head')
-<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v=20261226-2">
+<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v=20261230-1">
 <script src="{{ asset('js/dashboard-chart.js') }}?v=20261216-1" defer></script>
 @endpush
 @section('content')
@@ -103,18 +103,18 @@
         <div class="income-panel-heading"><div><h2>Komposisi per jenis</h2><p>Pendapatan diterima {{ $periode === 'bulan' ? 'bulan ini' : 'periode ini' }}</p></div></div>
         @php $trainingIncome = (float) ($incomeByType['pelatihan'] ?? 0); $ujkIncome = (float) ($incomeByType['ujk'] ?? 0); $incomeTotal = $trainingIncome + $ujkIncome; $trainingShare = $incomeTotal ? ($trainingIncome / $incomeTotal) * 100 : 0; @endphp
         <div class="income-donut-layout"><div class="income-donut {{ $incomeTotal ? '' : 'income-donut--empty' }}" style="--training-share:{{ $trainingShare }}%" role="img" aria-label="{{ $incomeTotal ? 'Komposisi pendapatan diterima' : 'Belum ada pendapatan' }}"><div>@if($incomeTotal)<strong>Rp {{ number_format($incomeTotal / 1000000, 1, ',', '.') }} jt</strong><span>diterima</span>@else<strong>Belum ada</strong><span>pendapatan</span>@endif</div></div>
-            <div class="income-donut-legend"><div><span><i class="training"></i>Pelatihan<small>{{ $incomeTotal ? round($trainingShare) : 0 }}%</small></span><b>Rp {{ number_format($trainingIncome, 0, ',', '.') }}</b></div><div><span><i class="ujk"></i>UJK<small>{{ $incomeTotal ? 100 - round($trainingShare) : 0 }}%</small></span><b>Rp {{ number_format($ujkIncome, 0, ',', '.') }}</b></div></div>
+            <div class="income-donut-legend"><div><span><i class="training"></i>Pelatihan<small>{{ $incomeTotal ? round($trainingShare) : 0 }}%</small></span><b>Rp {{ number_format($trainingIncome, 0, ',', '.') }}</b></div><div><span><i class="ujk"></i>Sertifikasi<small>{{ $incomeTotal ? 100 - round($trainingShare) : 0 }}%</small></span><b>Rp {{ number_format($ujkIncome, 0, ',', '.') }}</b></div></div>
         </div>
     </article>
 </section>
 
 <section class="income-lower">
     <article class="card income-panel income-partners"><div class="income-panel-heading"><div><h2>Mitra berdasarkan tagihan</h2><p>Termin jatuh tempo pada periode ini</p></div><span>{{ $periodeLabel }}</span></div>
-        <div class="table-wrap"><table><thead><tr><th>Mitra</th><th>Ditagih</th><th>Diterima</th><th>Kemajuan</th><th>Status</th></tr></thead><tbody>
+        <div class="table-wrap"><table><thead><tr><th class="row-number-column">No.</th><th>Mitra</th><th>Ditagih</th><th>Diterima</th><th>Kemajuan</th><th>Status</th></tr></thead><tbody>
             @forelse($partnerRows as $partner)
                 @php $paymentProgress = $partner['billed'] ? min(100, ($partner['received'] / $partner['billed']) * 100) : 0; @endphp
-                <tr><td><b>{{ $partner['name'] }}</b><div class="mu">{{ $partner['count'] }} termin</div></td><td>Rp {{ number_format($partner['billed'], 0, ',', '.') }}</td><td>Rp {{ number_format($partner['received'], 0, ',', '.') }}</td><td><div class="income-progress"><span style="width:{{ $paymentProgress }}%"></span></div><small>{{ $partner['remaining'] ? 'Sisa Rp '.number_format($partner['remaining'], 0, ',', '.') : 'Lunas' }}</small></td><td><span class="income-status {{ $partner['remaining'] ? 'pending' : 'paid' }}">{{ $partner['remaining'] ? 'Belum lunas' : 'Lunas' }}</span></td></tr>
-            @empty<tr><td colspan="5" class="mu">Belum ada termin jatuh tempo pada periode ini.</td></tr>@endforelse
+                <tr><td class="row-number-column">{{ ($partnerRows->firstItem() ?? 1) + $loop->index }}</td><td><b>{{ $partner['name'] }}</b><div class="mu">{{ $partner['count'] }} termin</div></td><td>Rp {{ number_format($partner['billed'], 0, ',', '.') }}</td><td>Rp {{ number_format($partner['received'], 0, ',', '.') }}</td><td><div class="income-progress"><span style="width:{{ $paymentProgress }}%"></span></div><small>{{ $partner['remaining'] ? 'Sisa Rp '.number_format($partner['remaining'], 0, ',', '.') : 'Lunas' }}</small></td><td><span class="income-status {{ $partner['remaining'] ? 'pending' : 'paid' }}">{{ $partner['remaining'] ? 'Belum lunas' : 'Lunas' }}</span></td></tr>
+            @empty<tr><td colspan="6" class="mu">Belum ada termin jatuh tempo pada periode ini.</td></tr>@endforelse
         </tbody></table></div>
         @if($partnerRows->hasPages())
             <nav class="income-partners-pagination" aria-label="Navigasi halaman mitra berdasarkan tagihan">

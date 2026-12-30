@@ -15,7 +15,7 @@
             @endif
             @foreach ($kartu as $p)
                 <div class="kd">
-                    <span class="tg {{ $p['jenis'] === 'ujk' ? 'uj' : 'pl' }}" style="align-self:flex-start">{{ $p['jenis'] === 'ujk' ? 'UJK' : 'Pelatihan' }}</span>
+                    <span class="tg {{ $p['jenis'] === 'ujk' ? 'uj' : 'pl' }}" style="align-self:flex-start">{{ $p['jenis'] === 'ujk' ? 'Sertifikasi' : 'Pelatihan' }}</span>
                     <b class="pn"><a href="{{ route('program.index', $q(['view' => 'board', 'detail' => $p['id'], 'tambah' => null])) }}">{{ $p['nama'] }}</a></b>
                     <span class="mu">{{ $p['mitra'] }}</span>
                     <span>{{ $p['mulai'] }} – {{ $p['selesai'] }}</span>

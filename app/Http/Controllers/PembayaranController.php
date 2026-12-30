@@ -6,17 +6,25 @@ use App\Exports\PaymentTermsExport;
 use App\Exports\PaymentWorkbookExport;
 use App\Models\Mitra;
 use App\Models\Pembayaran;
+use App\Models\Petugas;
 use App\Models\Program;
+use App\Models\TerminPembayaran;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PembayaranController extends Controller
 {
@@ -175,6 +183,315 @@ class PembayaranController extends Controller
         return $this->downloadTerms($request, $this->programListQuery($this->normalizedFilters($request)), 'hasil_filter');
     }
 
+    public function invoice(TerminPembayaran $termin): View
+    {
+        $termin->loadMissing('pembayaran.program.mitra');
+        $program = $termin->pembayaran?->program;
+
+        abort_unless($program instanceof Program, 404);
+
+        return view('pembayaran.invoice', [
+            'termin' => $termin,
+            'program' => $program,
+            'mitra' => $program->mitra,
+            'invoiceNumber' => sprintf(
+                'INV-%s-%06d',
+                $termin->created_at?->format('Y') ?? now()->format('Y'),
+                $termin->id,
+            ),
+        ]);
+    }
+
+    public function uploadProof(Request $request, TerminPembayaran $termin): RedirectResponse
+    {
+        $data = $request->validate([
+            'bukti_transfer' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'bukti_transfer.required' => 'Pilih file bukti transfer terlebih dahulu.',
+            'bukti_transfer.mimes' => 'Format bukti transfer harus JPG, JPEG, PNG, atau PDF.',
+            'bukti_transfer.max' => 'Ukuran bukti transfer maksimal 5 MB.',
+        ]);
+        $file = $data['bukti_transfer'];
+        abort_unless($file instanceof UploadedFile, 422);
+
+        $termin->loadMissing('pembayaran');
+        $programId = $termin->pembayaran?->program_id;
+        abort_unless($programId, 404);
+
+        $path = $file->store('payment-proofs/'.$termin->id, 'local');
+        if (! is_string($path)) {
+            throw new RuntimeException('Bukti transfer gagal disimpan.');
+        }
+
+        $oldPath = $termin->bukti_transfer_path;
+        $termin->bukti_transfer_path = $path;
+        $termin->bukti_transfer_name = $this->uploadedProofName($file);
+        $termin->saveOrFail();
+
+        if ($oldPath && $oldPath !== $path) {
+            $this->deletePaymentProof($oldPath, $termin->id);
+        }
+
+        return redirect()->route('pembayaran.index', ['program_id' => $programId])
+            ->with('info', 'Bukti transfer berhasil diunggah.');
+    }
+
+    public function downloadProof(TerminPembayaran $termin): StreamedResponse
+    {
+        $path = $this->paymentProofPath($termin);
+
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+
+        return Storage::disk('local')->download(
+            $path,
+            'bukti-transfer-termin-'.$termin->id.($extension !== '' ? '.'.$extension : ''),
+        );
+    }
+
+    public function viewProof(TerminPembayaran $termin): StreamedResponse
+    {
+        $path = $this->paymentProofPath($termin);
+
+        return $this->streamProof($path, 'bukti-transfer-termin-'.$termin->id);
+    }
+
+    public function deleteProof(TerminPembayaran $termin): RedirectResponse
+    {
+        $programId = DB::transaction(function () use ($termin): int {
+            $lockedTerm = TerminPembayaran::query()
+                ->with('pembayaran')
+                ->whereKey($termin->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $programId = $lockedTerm->pembayaran?->program_id;
+            abort_unless($programId, 404);
+
+            $path = $lockedTerm->bukti_transfer_path;
+            abort_unless(
+                is_string($path) && str_starts_with($path, 'payment-proofs/'.$lockedTerm->id.'/'),
+                404,
+            );
+
+            $disk = Storage::disk('local');
+            if ($disk->exists($path) && ! $disk->delete($path)) {
+                throw new RuntimeException('Bukti transfer termin tidak dapat dihapus.');
+            }
+
+            $lockedTerm->bukti_transfer_path = null;
+            $lockedTerm->bukti_transfer_name = null;
+            $lockedTerm->saveOrFail();
+
+            return (int) $programId;
+        });
+
+        return redirect()->route('pembayaran.index', ['program_id' => $programId])
+            ->with('info', 'Bukti transfer berhasil dihapus.');
+    }
+
+    public function uploadHonorProof(Request $request, Program $program, Petugas $petugas): RedirectResponse
+    {
+        $data = $request->validate([
+            'bukti_honor' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'bukti_honor.required' => 'Pilih file bukti honor terlebih dahulu.',
+            'bukti_honor.mimes' => 'Format bukti honor harus JPG, JPEG, PNG, atau PDF.',
+            'bukti_honor.max' => 'Ukuran bukti honor maksimal 5 MB.',
+        ]);
+        $file = $data['bukti_honor'];
+        abort_unless($file instanceof UploadedFile, 422);
+
+        $assignment = DB::table('program_petugas')
+            ->where('program_id', $program->id)
+            ->where('petugas_id', $petugas->id)
+            ->first();
+        abort_unless($assignment, 404);
+
+        $directory = 'payment-proofs/honor/'.$program->id.'/'.$petugas->id;
+        $path = $file->store($directory, 'local');
+        if (! is_string($path)) {
+            throw new RuntimeException('Bukti transfer honor gagal disimpan.');
+        }
+
+        try {
+            $updated = DB::table('program_petugas')
+                ->where('program_id', $program->id)
+                ->where('petugas_id', $petugas->id)
+                ->update([
+                    'honor_bukti_transfer_path' => $path,
+                    'honor_bukti_transfer_name' => $this->uploadedProofName($file),
+                    'updated_at' => now(),
+                ]);
+        } catch (QueryException $exception) {
+            $this->deleteHonorProof($path, $program->id, $petugas->id);
+            throw $exception;
+        }
+
+        if ($updated !== 1) {
+            $this->deleteHonorProof($path, $program->id, $petugas->id);
+            abort(404);
+        }
+
+        $oldPath = $assignment->honor_bukti_transfer_path;
+        if (is_string($oldPath) && $oldPath !== $path) {
+            $this->deleteHonorProof($oldPath, $program->id, $petugas->id);
+        }
+
+        return redirect()->route('pembayaran.index', ['program_id' => $program->id])
+            ->with('info', 'Bukti transfer honor berhasil diunggah.');
+    }
+
+    public function viewHonorProof(Program $program, Petugas $petugas): StreamedResponse
+    {
+        $path = $this->honorProofPath($program, $petugas);
+
+        return $this->streamProof($path, 'bukti-transfer-honor-'.$program->id.'-'.$petugas->id);
+    }
+
+    public function destroyHonorProof(Program $program, Petugas $petugas): RedirectResponse
+    {
+        DB::transaction(function () use ($program, $petugas): void {
+            $assignment = DB::table('program_petugas')
+                ->where('program_id', $program->id)
+                ->where('petugas_id', $petugas->id)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($assignment, 404);
+
+            $path = $assignment->honor_bukti_transfer_path;
+            $expectedDirectory = 'payment-proofs/honor/'.$program->id.'/'.$petugas->id.'/';
+            abort_unless(is_string($path) && str_starts_with($path, $expectedDirectory), 404);
+
+            $disk = Storage::disk('local');
+            if ($disk->exists($path) && ! $disk->delete($path)) {
+                throw new RuntimeException('Bukti honor tidak dapat dihapus.');
+            }
+
+            $updated = DB::table('program_petugas')
+                ->where('program_id', $program->id)
+                ->where('petugas_id', $petugas->id)
+                ->where('honor_bukti_transfer_path', $path)
+                ->update([
+                    'honor_bukti_transfer_path' => null,
+                    'honor_bukti_transfer_name' => null,
+                    'updated_at' => now(),
+                ]);
+            abort_unless($updated === 1, 404);
+        });
+
+        return redirect()->route('pembayaran.index', ['program_id' => $program->id])
+            ->with('info', 'Bukti honor berhasil dihapus.');
+    }
+
+    public function downloadHonorProof(Program $program, Petugas $petugas): StreamedResponse
+    {
+        $path = $this->honorProofPath($program, $petugas);
+
+        return Storage::disk('local')->download(
+            $path,
+            'bukti-transfer-honor-'.$program->id.'-'.$petugas->id.$this->proofExtension($path),
+        );
+    }
+
+    private function paymentProofPath(TerminPembayaran $termin): string
+    {
+        $path = $termin->bukti_transfer_path;
+        $expectedDirectory = 'payment-proofs/'.$termin->id.'/';
+        abort_unless(
+            is_string($path)
+                && str_starts_with($path, $expectedDirectory)
+                && Storage::disk('local')->exists($path),
+            404,
+        );
+
+        return $path;
+    }
+
+    private function honorProofPath(Program $program, Petugas $petugas): string
+    {
+        $path = DB::table('program_petugas')
+            ->where('program_id', $program->id)
+            ->where('petugas_id', $petugas->id)
+            ->value('honor_bukti_transfer_path');
+        $expectedDirectory = 'payment-proofs/honor/'.$program->id.'/'.$petugas->id.'/';
+        abort_unless(
+            is_string($path)
+                && str_starts_with($path, $expectedDirectory)
+                && Storage::disk('local')->exists($path),
+            404,
+        );
+
+        return $path;
+    }
+
+    private function streamProof(string $path, string $fileName): StreamedResponse
+    {
+        $disk = Storage::disk('local');
+        $stream = $disk->readStream($path);
+        if (! is_resource($stream)) {
+            throw new RuntimeException('Bukti transfer tidak dapat dibaca.');
+        }
+
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $disk->mimeType($path) ?: 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="'.$fileName.$this->proofExtension($path).'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function uploadedProofName(UploadedFile $file): string
+    {
+        $name = preg_replace('/[\x00-\x1F\x7F]/u', '', $file->getClientOriginalName()) ?? '';
+        $name = trim($name);
+
+        return mb_substr($name !== '' ? $name : 'bukti-transfer.'.$file->guessExtension(), 0, 255);
+    }
+
+    private function proofExtension(string $path): string
+    {
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return in_array($extension, ['jpg', 'jpeg', 'png', 'pdf'], true) ? '.'.$extension : '';
+    }
+
+    private function deletePaymentProof(string $path, int $terminId): void
+    {
+        if (! str_starts_with($path, 'payment-proofs/'.$terminId.'/')) {
+            Log::warning('Stored payment proof has an unexpected path.', ['termin_id' => $terminId]);
+
+            return;
+        }
+
+        if (! Storage::disk('local')->delete($path)) {
+            Log::warning('Stored payment proof could not be deleted.', ['termin_id' => $terminId]);
+        }
+    }
+
+    private function deleteHonorProof(string $path, int $programId, int $petugasId): void
+    {
+        $expectedDirectory = 'payment-proofs/honor/'.$programId.'/'.$petugasId.'/';
+        if (! str_starts_with($path, $expectedDirectory)) {
+            Log::warning('Stored honor proof has an unexpected path.', [
+                'program_id' => $programId,
+                'petugas_id' => $petugasId,
+            ]);
+
+            return;
+        }
+
+        if (! Storage::disk('local')->delete($path)) {
+            Log::warning('Stored honor proof could not be deleted.', [
+                'program_id' => $programId,
+                'petugas_id' => $petugasId,
+            ]);
+        }
+    }
+
     /**
      * @return array{q: string, mitra_id: null, status: string, dari: null, sampai: null}
      */
@@ -254,7 +571,8 @@ class PembayaranController extends Controller
         }
 
         $concurrentConflict = false;
-        DB::transaction(function () use ($data, &$concurrentConflict): void {
+        $proofFilesToDelete = [];
+        DB::transaction(function () use ($data, &$concurrentConflict, &$proofFilesToDelete): void {
             $program = Program::query()->whereKey($data['program_id'])->lockForUpdate()->firstOrFail();
             $pembayaran = Pembayaran::query()->where('program_id', $data['program_id'])->lockForUpdate()->first();
             $expectedVersion = $data['pembayaran_version'] ?? null;
@@ -324,6 +642,16 @@ class PembayaranController extends Controller
 
             if (isset($data['termin_present'])) {
                 $submittedIds = collect($data['termin'] ?? [])->pluck('id')->filter()->map(fn ($id): int => (int) $id)->all();
+                $removedTerms = $terms->reject(fn (TerminPembayaran $term): bool => in_array((int) $term->id, $submittedIds, true));
+                $proofFilesToDelete = $removedTerms
+                    ->filter(fn (TerminPembayaran $term): bool => filled($term->bukti_transfer_path))
+                    ->map(fn (TerminPembayaran $term): array => [
+                        'termin_id' => $term->id,
+                        'path' => $term->bukti_transfer_path,
+                    ])
+                    ->values()
+                    ->all();
+
                 if ($submittedIds === []) {
                     $pembayaran->termin()->whereIn('id', $terms->modelKeys())->delete();
                 } else {
@@ -371,6 +699,10 @@ class PembayaranController extends Controller
                 ->with('info', 'Data pembayaran sudah diubah oleh pengguna lain. Periksa data terbaru sebelum menyimpan kembali.');
         }
 
+        foreach ($proofFilesToDelete as $proofFile) {
+            $this->deletePaymentProof($proofFile['path'], $proofFile['termin_id']);
+        }
+
         return redirect()->route('pembayaran.index', ['program_id' => $data['program_id']])->with('info', 'Pembayaran, termin, dan honor berhasil disimpan.');
     }
 
@@ -381,8 +713,9 @@ class PembayaranController extends Controller
             'pembayaran_version' => ['required', 'integer', 'min:0'],
         ]);
         $concurrentConflict = false;
+        $proofFiles = [];
 
-        DB::transaction(function () use ($pembayaran, $data, &$concurrentConflict): void {
+        DB::transaction(function () use ($pembayaran, $data, &$concurrentConflict, &$proofFiles): void {
             $lockedPayment = Pembayaran::query()->whereKey($pembayaran->getKey())->lockForUpdate()->firstOrFail();
             if ((int) $data['pembayaran_version'] !== $lockedPayment->version) {
                 $concurrentConflict = true;
@@ -390,8 +723,20 @@ class PembayaranController extends Controller
                 return;
             }
 
+            $proofFiles = $lockedPayment->termin()
+                ->whereNotNull('bukti_transfer_path')
+                ->get(['id', 'bukti_transfer_path'])
+                ->map(fn (TerminPembayaran $term): array => [
+                    'termin_id' => $term->id,
+                    'path' => $term->bukti_transfer_path,
+                ])
+                ->all();
             $lockedPayment->delete();
         });
+
+        foreach ($proofFiles as $proofFile) {
+            $this->deletePaymentProof($proofFile['path'], $proofFile['termin_id']);
+        }
 
         if ($concurrentConflict) {
             return redirect()->route('pembayaran.index', ['program_id' => $programId])

@@ -73,6 +73,15 @@ Route::middleware(['auth', 'admin.access'])->group(function () {
     Route::redirect('/kalender', '/program')->name('calendar.page');
 
     Route::get('/pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::get('/pembayaran/termin/{termin}/invoice', [PembayaranController::class, 'invoice'])->name('pembayaran.termin.invoice');
+    Route::post('/pembayaran/termin/{termin}/bukti-transfer', [PembayaranController::class, 'uploadProof'])->name('pembayaran.termin.proof.upload');
+    Route::delete('/pembayaran/termin/{termin}/bukti-transfer', [PembayaranController::class, 'deleteProof'])->name('pembayaran.termin.proof.destroy');
+    Route::get('/pembayaran/termin/{termin}/bukti-transfer', [PembayaranController::class, 'downloadProof'])->name('pembayaran.termin.proof.download');
+    Route::get('/pembayaran/termin/{termin}/bukti-transfer/lihat', [PembayaranController::class, 'viewProof'])->name('pembayaran.termin.proof.view');
+    Route::post('/pembayaran/program/{program}/petugas/{petugas}/bukti-transfer', [PembayaranController::class, 'uploadHonorProof'])->name('pembayaran.honor.proof.upload');
+    Route::delete('/pembayaran/program/{program}/petugas/{petugas}/bukti-transfer', [PembayaranController::class, 'destroyHonorProof'])->name('pembayaran.honor.proof.destroy');
+    Route::get('/pembayaran/program/{program}/petugas/{petugas}/bukti-transfer/lihat', [PembayaranController::class, 'viewHonorProof'])->name('pembayaran.honor.proof.view');
+    Route::get('/pembayaran/program/{program}/petugas/{petugas}/bukti-transfer/unduh', [PembayaranController::class, 'downloadHonorProof'])->name('pembayaran.honor.proof.download');
     Route::get('/pembayaran/ekspor/hasil', [PembayaranController::class, 'exportFiltered'])->name('pembayaran.export.filtered');
     Route::get('/pembayaran/ekspor/mitra/{mitra}', [PembayaranController::class, 'exportPartner'])->name('pembayaran.export.partner');
     Route::get('/pembayaran/ekspor/program/{program}', [PembayaranController::class, 'exportProgram'])->name('pembayaran.export.program');

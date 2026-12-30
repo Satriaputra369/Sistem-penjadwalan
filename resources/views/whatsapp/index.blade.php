@@ -76,12 +76,12 @@
     <div class="table-wrap">
         <table class="whatsapp-log-table">
             <thead>
-                <tr><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Pengirim</th><th>Isi pesan</th><th>Percobaan</th><th>Status</th><th>Aksi</th></tr>
+                <tr><th class="row-number-column">No.</th><th>Waktu</th><th>Jenis</th><th>Penerima</th><th>Pengirim</th><th>Isi pesan</th><th>Percobaan</th><th>Status</th><th>Aksi</th></tr>
             </thead>
             <tbody>
                 @forelse ($messages as $message)
                     @php [$statusLabel, $statusClass] = $statusLabels[$message->status] ?? ['Status tidak dikenal', 'wt']; @endphp
-                    <tr>
+                    <tr><td class="row-number-column">{{ $messages->firstItem() + $loop->index }}</td>
                         <td>{{ $message->created_at?->locale('id')->translatedFormat('j M Y, H.i') ?? '—' }}@if ($message->sent_at)<small>Terkirim {{ $message->sent_at->locale('id')->translatedFormat('j M Y, H.i') }}</small>@endif</td>
                         <td>{{ $categoryLabels[$message->category] ?? str_replace('_', ' ', ucfirst($message->category)) }}</td>
                         <td>{{ $message->recipient_name ?: 'Penerima' }}<small>{{ $message->recipient_number }}</small>@if ($message->recipientMitra)<small>Mitra: {{ $message->recipientMitra->nama }}</small>@endif</td>
@@ -101,7 +101,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="mu">Belum ada pesan WhatsApp yang dikirim.</td></tr>
+                    <tr><td colspan="9" class="mu">Belum ada pesan WhatsApp yang dikirim.</td></tr>
                 @endforelse
             </tbody>
         </table>
